@@ -209,6 +209,7 @@ select {
 .notice.warn { border-color: rgba(244, 184, 96, 0.55); background: rgba(66, 46, 13, 0.35); color: #ffe2b5; }
 .notice.danger { border-color: rgba(255, 123, 123, 0.55); background: rgba(55, 15, 22, 0.5); color: #ffd0d0; }
 
+.mt-12 { margin-top: 12px; }
 .empty-state { margin-top: 4px; }
 .empty-state p { color: var(--muted); max-width: 720px; }
 .footer {

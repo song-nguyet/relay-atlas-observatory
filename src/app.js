@@ -330,7 +330,7 @@
         kpi("Freeze gate", gate ? (gate.freezeReady ? "READY" : "BLOCKED") : "UNKNOWN", gate ? `${gate.blockers.length} blocker(s)` : "gate chưa nạp", gate ? (gate.freezeReady ? "good" : "danger") : "warn"),
       ]),
       warnings.length
-        ? el("div", { class: "notice warn", style: { marginTop: "12px" } }, [
+        ? el("div", { class: "notice warn mt-12" }, [
             el("strong", { text: "Cảnh báo schema: " }),
             warnings.join(" · "),
           ])
