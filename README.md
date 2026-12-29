@@ -24,6 +24,8 @@ Trong app, bấm **“Nạp pilot development đã đóng gói (thật)”** đ�
 - `relay_atlas_freeze_gate.json` (tùy chọn, để xem blockers; không có gate thì app hiển thị `UNKNOWN`, không suy đoán freeze_ready)
 - một report thứ hai (tùy chọn) để so sánh delta prediction/map-class
 
+Bundled development pilot hiện tại là **full 4×4 grid**: 32 cell × 5 seeds × 6 map classes = **960 rows**, 32 pair keys; prediction **không vượt constant baseline** (MAE `0.024769` vs baseline `0.019217`; Spearman `-0.159792`) và freeze vẫn blocked (7 blockers).
+
 Bundled artifacts nằm ở `examples/relay_atlas_pilot_report.json` + `examples/relay_atlas_freeze_gate.json`;
 `scripts/bundle_artifacts.py` sinh `src/bundled-artifacts.js` (cùng hash SHA-256, không network). Test kiểm
 tra byte-identical/hash và fail-closed; chạy lại bằng `python3 scripts/bundle_artifacts.py` hoặc `npm run bundle`.
@@ -38,7 +40,7 @@ tra byte-identical/hash và fail-closed; chạy lại bằng `python3 scripts/bu
 - **Freeze gate panel:** `freeze_ready`, eligible count vs minimum 3, blocker codes, metadata-only note, cross-check eligible_count giữa report và gate; gate lỗi fail closed với `invalid_gate_artifact`.
 - **Seed spread:** bảng spread theo map class từ `uncertainties.per_cell_seed_ranges` (chỉ hiển thị dữ liệu report khai báo).
 - **So sánh report:** nạp thêm report thứ hai để xem delta MAE/Spearman/ΔMAE-vs-constant và delta mean Δ_sym theo map class; cả hai report đều phải qua validation.
-- **Deviations / limits / artifact hashes:** hiển thị nguyên văn deviation (ví dụ `two_family_pilot`, `reduced_grid_dev_fallback`) và hash suite/audit/runner/measurement.
+- **Deviations / limits / artifact hashes:** hiển thị nguyên văn deviation (ví dụ `two_family_pilot`, Pythia-70M reserved) và hash suite/audit/runner/measurement.
 - **Seed spread & report comparison:** bảng spread theo `map_class` từ `uncertainties.per_cell_seed_ranges`; nạp thêm một report khác để xem delta MAE/Spearman/map-class mean (fail-closed nếu một trong hai report lỗi).
 - **Gate cross-check:** đối chiếu `eligible_count` giữa gate và report; hiển thị badge mismatch thay vì im lặng.
 - **Privacy/offline:** không có `fetch`, không upload, không external fonts/CDN; CSP `default-src 'self'; connect-src 'none'`; mọi DOM dùng `textContent`/`createElement`.
