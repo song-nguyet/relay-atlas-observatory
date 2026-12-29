@@ -1,5 +1,9 @@
 # Relay Atlas Observatory
 
+[![CI](https://github.com/song-nguyet/relay-atlas-observatory/actions/workflows/ci.yml/badge.svg)](https://github.com/song-nguyet/relay-atlas-observatory/actions/workflows/ci.yml)
+
+**Live:** https://song-nguyet.github.io/relay-atlas-observatory/ · **GitHub:** https://github.com/song-nguyet/relay-atlas-observatory
+
 Offline, zero-dependency dashboard để đọc và kiểm tra development pilot artifacts của `DRAFT-RELAY-ATLAS` (hub `song-nguyet.github.io`).
 
 Mục tiêu: xem nhanh scope, controls, layer grid, prediction MAE/Spearman, deviations/limits và freeze blockers mà **không upload dữ liệu, không gọi mạng, không cài package ngoài**.
