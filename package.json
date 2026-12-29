@@ -1,0 +1,11 @@
+{
+  "name": "relay-atlas-observatory",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Offline, zero-dependency local dashboard for DRAFT-RELAY-ATLAS development reports and freeze gates.",
+  "scripts": {
+    "test": "node --test",
+    "serve": "python3 scripts/serve.py"
+  },
+  "license": "MIT"
+}

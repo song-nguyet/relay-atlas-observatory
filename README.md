@@ -1,0 +1,57 @@
+# Relay Atlas Observatory
+
+Offline, zero-dependency dashboard để đọc và kiểm tra development pilot artifacts của `DRAFT-RELAY-ATLAS` (hub `song-nguyet.github.io`).
+
+Mục tiêu: xem nhanh scope, controls, layer grid, prediction MAE/Spearman, deviations/limits và freeze blockers mà **không upload dữ liệu, không gọi mạng, không cài package ngoài**.
+
+## Chạy
+
+Mở trực tiếp `index.html` bằng trình duyệt, hoặc serve loopback:
+
+```bash
+python3 scripts/serve.py          # http://127.0.0.1:8765/
+# hoặc đổi port
+PORT=8799 python3 scripts/serve.py
+```
+
+Trong app, nạp:
+
+- `relay_atlas_pilot_report.json` (bắt buộc để xem atlas)
+- `relay_atlas_freeze_gate.json` (tùy chọn, để xem blockers; không có gate thì app hiển thị `UNKNOWN`, không suy đoán freeze_ready)
+
+## Tính năng
+
+- **Fail closed validation:** chỉ nhận `schema_version = neuralese-big-bet-result-v1`, `study_id = DRAFT-RELAY-ATLAS`, `status = pilot`, `evidence_class = internal_self_reported`, `development_only = true`, `confirmatory_claim = false`, rows đều là `development_exploratory` với `observed_delta_sym` hữu hạn. Report có confirmatory claim sai schema bị chặn.
+- **KPI cards:** eligible families, rows, seeds, held-out pairs, prediction MAE vs constant baseline, Spearman ρ, freeze gate status.
+- **Controls table:** mean target log-probability và mean margin cho text/no-sender/shuffled/random-map controls.
+- **Layer & map-class atlas:** bar chart mean `Δ_sym` theo map class; heatmap lưới src layer × dst layer, gộp seed và hiển thị min/max/n khi hover.
+- **Prediction uncertainty:** MAE, constant baseline, improvement, Spearman ρ, bootstrap 95% ranges (ghi rõ là descriptive, không phải confirmatory inference).
+- **Freeze gate panel:** `freeze_ready`, eligible count vs minimum 3, blocker codes, metadata-only note; gate lỗi fail closed với `invalid_gate_artifact`.
+- **Deviations / limits / artifact hashes:** hiển thị nguyên văn deviation (ví dụ `two_family_pilot`, Pythia reserved) và hash suite/audit/runner/measurement.
+- **Privacy/offline:** không có `fetch`, không upload, không external fonts/CDN; CSP `default-src 'self'; connect-src 'none'`; mọi DOM dùng `textContent`/`createElement`.
+
+## Kiểm tra
+
+```bash
+node --test
+```
+
+Bộ test hiện có 7 test: schema validation, summary, layer aggregation, map-class summary, gate fail-closed, và static scan bảo đảm app không có network code/external URL.
+
+## Cấu trúc
+
+```text
+index.html             giao diện tĩnh, file inputs cho report/gate
+src/analysis.js        logic thuần (UMD: chạy được trong browser và Node)
+src/app.js             render DOM/SVG, không network, không innerHTML
+src/styles.css         dark observatory theme, responsive
+scripts/serve.py       static server chỉ bind loopback
+tests/analysis.test.js node:test
+```
+
+## Giới hạn
+
+- Chỉ là viewer cho **development pilot** đã có artifact thật; không tạo số liệu, không tạo report giả, không mở hidden split.
+- Freeze gate là metadata-only; `freeze_ready: true` (nếu sau này có) không thay thế owner approval, preregistration, custodian/reveal rule hay external review.
+- Không thay thế validator Python trong repo hub (`bench/big_bets/validate_result.py`); đây là lớp hiển thị/kiểm tra độc lập phía client.
+- Chưa có audit độc lập/third-party reproduction nào cho pilot này.

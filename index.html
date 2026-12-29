@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Relay Atlas Observatory</title>
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">RA</span>
+      <div>
+        <h1>Relay Atlas Observatory</h1>
+        <p>Offline viewer cho <code>DRAFT-RELAY-ATLAS</code> development pilot &amp; freeze gate</p>
+      </div>
+    </div>
+    <div class="top-badges">
+      <span class="pill neutral">0 network</span>
+      <span class="pill neutral">local-only</span>
+      <span class="pill warn">development only</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="loader card" aria-labelledby="loader-title">
+      <div class="section-head">
+        <div>
+          <h2 id="loader-title">Nạp artifacts</h2>
+          <p>Chọn file JSON từ máy. Dữ liệu chỉ được đọc bằng trình duyệt cục bộ, không upload.</p>
+        </div>
+        <button id="clear-button" class="btn ghost" type="button">Xóa dữ liệu đã nạp</button>
+      </div>
+      <div class="file-grid">
+        <label class="file-box" for="report-file">
+          <span class="file-label">Pilot report</span>
+          <span class="file-hint"><code>relay_atlas_pilot_report.json</code></span>
+          <input id="report-file" type="file" accept="application/json,.json">
+        </label>
+        <label class="file-box" for="gate-file">
+          <span class="file-label">Freeze gate (tùy chọn)</span>
+          <span class="file-hint"><code>relay_atlas_freeze_gate.json</code></span>
+          <input id="gate-file" type="file" accept="application/json,.json">
+        </label>
+      </div>
+      <div id="load-status" class="load-status" role="status" aria-live="polite"></div>
+    </section>
+
+    <div id="app-root">
+      <section class="card empty-state">
+        <h2>Chưa có report</h2>
+        <p>Nạp <code>relay_atlas_pilot_report.json</code> để xem scope, controls, layer grid, prediction và giới hạn của pilot.</p>
+        <p class="muted">App không hiển thị số liệu mẫu và không gọi mạng. Report có <code>confirmatory_claim: true</code> hoặc sai schema sẽ bị chặn.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <span>Relay Atlas Observatory · zero-dependency local dashboard</span>
+    <span>Mọi kết luận chỉ là development exploratory; freeze cần metadata owner/reviewer/hidden split.</span>
+  </footer>
+
+  <script src="src/analysis.js" defer></script>
+  <script src="src/app.js" defer></script>
+</body>
+</html>
