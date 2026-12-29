@@ -293,7 +293,7 @@
         kpi("Seeds", summary.seedCount, summary.seeds.join(", ") || "—"),
         kpi("Held-out pairs", heldoutCount, pairPrediction.train_pair_count !== undefined ? `fit pairs: ${pairPrediction.train_pair_count}` : "prediction split"),
         kpi("Prediction MAE", A.formatNumber(summary.prediction.mae), `constant baseline ${A.formatNumber(summary.prediction.constantBaselineMae)}`),
-        kpi("Spearman ρ", A.formatNumber(summary.prediction.spearmanRho), summary.prediction.maeImprovementVsConstant !== null ? `MAE improvement ${A.formatPercent(summary.prediction.maeImprovementVsConstant)}` : "rank correlation"),
+        kpi("Spearman ρ", A.formatNumber(summary.prediction.spearmanRho), summary.prediction.maeImprovementVsConstant !== null ? `ΔMAE vs constant ${A.formatNumber(summary.prediction.maeImprovementVsConstant, 4)} nats` : "rank correlation"),
         kpi("Freeze gate", gate ? (gate.freezeReady ? "READY" : "BLOCKED") : "UNKNOWN", gate ? `${gate.blockers.length} blocker(s)` : "gate chưa nạp", gate ? (gate.freezeReady ? "good" : "danger") : "warn"),
       ]),
       warnings.length
@@ -310,7 +310,7 @@
         el("div", { class: "kpi-grid" }, [
           kpi("MAE", A.formatNumber(summary.prediction.mae), "held-out pair observations"),
           kpi("Constant baseline MAE", A.formatNumber(summary.prediction.constantBaselineMae), "mean predictor baseline"),
-          kpi("MAE improvement", A.formatPercent(summary.prediction.maeImprovementVsConstant), "vs constant baseline"),
+          kpi("ΔMAE vs constant", A.formatNumber(summary.prediction.maeImprovementVsConstant, 4), "nats (constant − model; positive = better)"),
           kpi("Spearman ρ", A.formatNumber(summary.prediction.spearmanRho), "rank ordering"),
           kpi("Bootstrap 95% MAE", `[${A.formatNumber(summary.bootstrapMaeLow)}, ${A.formatNumber(summary.bootstrapMaeHigh)}]`, "descriptive across seeds"),
           kpi("Bootstrap 95% ρ", `[${A.formatNumber(summary.bootstrapRhoLow)}, ${A.formatNumber(summary.bootstrapRhoHigh)}]`, "descriptive across seeds"),
