@@ -2,8 +2,10 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
+const vm = require("node:vm");
 const A = require("../src/analysis.js");
 
 function fixtureReport() {
@@ -264,6 +266,31 @@ test("crossCheckGateReport compares eligible family count metadata", () => {
   assert.ok(bad.errors.some((e) => e.includes("eligible_count")));
 });
 
+test("bundled development pilot artifacts are byte-identical, valid, and fail closed", () => {
+  const root = path.resolve(__dirname, "..");
+  const reportPath = path.join(root, "examples", "relay_atlas_pilot_report.json");
+  const gatePath = path.join(root, "examples", "relay_atlas_freeze_gate.json");
+  const reportText = fs.readFileSync(reportPath);
+  const gateText = fs.readFileSync(gatePath);
+  const sha = (buffer) => crypto.createHash("sha256").update(buffer).digest("hex");
+  const bundledPath = path.join(root, "src", "bundled-artifacts.js");
+  assert.ok(fs.existsSync(bundledPath), "bundled artifacts script must exist");
+  const sandbox = { window: {} };
+  vm.runInNewContext(fs.readFileSync(bundledPath, "utf8"), sandbox);
+  const bundled = sandbox.window.RELAY_ATLAS_BUNDLED;
+  assert.ok(bundled && bundled.report && bundled.gate);
+  assert.equal(bundled.reportSha256, sha(reportText));
+  assert.equal(bundled.gateSha256, sha(gateText));
+  assert.equal(JSON.stringify(bundled.report), JSON.stringify(JSON.parse(reportText.toString("utf8"))));
+  assert.equal(JSON.stringify(bundled.gate), JSON.stringify(JSON.parse(gateText.toString("utf8"))));
+  assert.equal(A.validatePilotReport(bundled.report).ok, true);
+  const gateSummary = A.summarizeGate(bundled.gate);
+  assert.equal(gateSummary.ok, true);
+  assert.equal(gateSummary.freezeReady, false);
+  assert.equal(gateSummary.blockers.length, 7);
+  assert.equal(A.crossCheckGateReport(bundled.report, bundled.gate).ok, true);
+});
+
 test("static app is offline-first and has no external or network code", () => {
   const root = path.resolve(__dirname, "..");
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
@@ -273,6 +300,9 @@ test("static app is offline-first and has no external or network code", () => {
   assert.match(html, /id="report-file"/);
   assert.match(html, /id="gate-file"/);
   assert.match(html, /id="compare-file"/);
+  assert.match(html, /id="load-bundled-button"/);
+  assert.match(html, /src\/bundled-artifacts\.js/);
+  assert.match(app, /loadBundledArtifacts/);
   assert.doesNotMatch(app, /\bfetch\s*\(/);
   assert.doesNotMatch(app, /XMLHttpRequest/);
   assert.doesNotMatch(html, /https?:\/\//);

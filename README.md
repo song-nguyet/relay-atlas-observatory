@@ -18,10 +18,15 @@ python3 scripts/serve.py          # http://127.0.0.1:8765/
 PORT=8799 python3 scripts/serve.py
 ```
 
-Trong app, nạp:
+Trong app, bấm **“Nạp pilot development đã đóng gói (thật)”** để xem ngay report + gate thật đã kiểm vào repo (không gọi mạng), hoặc nạp file:
 
 - `relay_atlas_pilot_report.json` (bắt buộc để xem atlas)
 - `relay_atlas_freeze_gate.json` (tùy chọn, để xem blockers; không có gate thì app hiển thị `UNKNOWN`, không suy đoán freeze_ready)
+- một report thứ hai (tùy chọn) để so sánh delta prediction/map-class
+
+Bundled artifacts nằm ở `examples/relay_atlas_pilot_report.json` + `examples/relay_atlas_freeze_gate.json`;
+`scripts/bundle_artifacts.py` sinh `src/bundled-artifacts.js` (cùng hash SHA-256, không network). Test kiểm
+tra byte-identical/hash và fail-closed; chạy lại bằng `python3 scripts/bundle_artifacts.py` hoặc `npm run bundle`.
 
 ## Tính năng
 
@@ -44,12 +49,15 @@ Trong app, nạp:
 node --test
 ```
 
-Bộ test hiện có 11 test: schema validation sâu (duplicate/seed/scope), summary, layer aggregation, map-class summary, seed spread, report comparison, cross-check gate, gate fail-closed, và static scan bảo đảm app không có network code/external URL.
+Bộ test hiện có 12 test: schema validation sâu (duplicate/seed/scope), summary, layer aggregation, map-class summary, seed spread, report comparison, cross-check gate, gate fail-closed, và static scan bảo đảm app không có network code/external URL.
 
 ## Cấu trúc
 
 ```text
-index.html             giao diện tĩnh, file inputs cho report/gate/compare report
+index.html             giao diện tĩnh, nút nạp bundled + file inputs cho report/gate/compare report
+examples/              report + freeze gate development pilot thật (đã đóng gói)
+scripts/bundle_artifacts.py  sinh src/bundled-artifacts.js từ examples (hash SHA-256)
+src/bundled-artifacts.js     artifact bundle cùng origin, không fetch/mạng
 src/analysis.js        logic thuần (UMD: chạy được trong browser và Node)
 src/app.js             render DOM/SVG, không network, không innerHTML
 src/styles.css         dark observatory theme, responsive

@@ -134,6 +134,35 @@
     });
   }
 
+  function loadBundledArtifacts() {
+    const bundled = window.RELAY_ATLAS_BUNDLED;
+    if (!bundled || !bundled.report || !bundled.gate) {
+      setStatus("Không tìm thấy bundled artifacts trong script cùng origin.", "error");
+      return;
+    }
+    state.report = bundled.report;
+    state.reportCheck = A.validatePilotReport(state.report);
+    state.summary = state.reportCheck.ok ? A.summarizeReport(state.report) : null;
+    state.gate = bundled.gate;
+    state.gateCheck = A.summarizeGate(state.gate);
+    if (state.summary) {
+      if (!state.summary.directions.includes(state.direction)) {
+        state.direction = state.summary.directions[0] || null;
+      }
+      if (!state.summary.mapClasses.includes(state.mapClass)) {
+        state.mapClass = state.summary.mapClasses[0] || null;
+      }
+    }
+    const ok = state.reportCheck.ok && state.gateCheck && state.gateCheck.ok;
+    setStatus(
+      ok
+        ? `Đã nạp bundled development pilot thật (report ${String(bundled.reportSha256 || "").slice(0, 12)}…, gate ${String(bundled.gateSha256 || "").slice(0, 12)}…); không gọi mạng.`
+        : `Bundled artifacts bị chặn: ${(state.reportCheck.errors || []).concat(state.gateCheck && state.gateCheck.errors || []).join(" · ")}`,
+      ok ? "ok" : "error",
+    );
+    render();
+  }
+
   function loadCompareFile(file) {
     if (!file) return;
     file.text().then((text) => {
@@ -550,6 +579,7 @@
     const reportInput = byId("report-file");
     const gateInput = byId("gate-file");
     const compareInput = byId("compare-file");
+    const bundledButton = byId("load-bundled-button");
     const clearButton = byId("clear-button");
     if (reportInput) {
       reportInput.addEventListener("change", (event) => {
@@ -568,6 +598,9 @@
         const file = event.target.files && event.target.files[0];
         loadCompareFile(file);
       });
+    }
+    if (bundledButton) {
+      bundledButton.addEventListener("click", loadBundledArtifacts);
     }
     if (clearButton) {
       clearButton.addEventListener("click", () => {

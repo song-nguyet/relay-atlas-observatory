@@ -90,6 +90,7 @@ main { padding: 22px clamp(16px, 4vw, 48px) 40px; max-width: 1320px; margin: 0 a
 .file-label { font-weight: 700; }
 .file-hint { color: var(--muted); }
 .file-box input { margin-top: 8px; color: var(--muted); font-size: 0.82rem; }
+.bundled-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; font-size: 0.84rem; }
 .load-status { min-height: 20px; margin-top: 10px; font-size: 0.86rem; color: var(--muted); }
 .load-status.error { color: var(--danger); }
 .load-status.ok { color: var(--good); }

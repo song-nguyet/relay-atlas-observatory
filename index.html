@@ -50,6 +50,10 @@
           <input id="compare-file" type="file" accept="application/json,.json">
         </label>
       </div>
+      <div class="bundled-row">
+        <button id="load-bundled-button" class="btn" type="button">Nạp pilot development đã đóng gói (thật)</button>
+        <span class="muted">Report 240 rows + freeze gate 7 blockers; đọc từ script cùng origin, không gọi mạng.</span>
+      </div>
       <div id="load-status" class="load-status" role="status" aria-live="polite"></div>
     </section>
 
@@ -68,6 +72,7 @@
   </footer>
 
   <script src="src/analysis.js" defer></script>
+  <script src="src/bundled-artifacts.js" defer></script>
   <script src="src/app.js" defer></script>
 </body>
 </html>

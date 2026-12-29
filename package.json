@@ -5,7 +5,8 @@
   "description": "Offline, zero-dependency local dashboard for DRAFT-RELAY-ATLAS development reports and freeze gates.",
   "scripts": {
     "test": "node --test",
-    "serve": "python3 scripts/serve.py"
+    "serve": "python3 scripts/serve.py",
+    "bundle": "python3 scripts/bundle_artifacts.py"
   },
   "license": "MIT"
 }

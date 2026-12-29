@@ -2,6 +2,7 @@
 *.json
 !package.json
 !tests/fixtures/*.json
+!examples/*.json
 __pycache__/
 *.pyc
 .DS_Store

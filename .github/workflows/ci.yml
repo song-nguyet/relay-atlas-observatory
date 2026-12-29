@@ -24,4 +24,8 @@ jobs:
           node --check src/app.js
           node --check src/analysis.js
       - name: Python syntax
-        run: python3 -m py_compile scripts/serve.py
+        run: python3 -m py_compile scripts/serve.py scripts/bundle_artifacts.py
+      - name: Bundled artifacts are up to date
+        run: |
+          python3 scripts/bundle_artifacts.py
+          git diff --exit-code -- src/bundled-artifacts.js
