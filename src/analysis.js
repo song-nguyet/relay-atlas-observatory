@@ -52,9 +52,14 @@
       errors.push("metrics must be an object");
       return { ok: false, errors, warnings };
     }
+    if (isObject(metrics.scope) && metrics.scope.confirmatory_claim !== undefined && metrics.scope.confirmatory_claim !== false) {
+      errors.push("metrics.scope.confirmatory_claim must be false");
+    }
     if (!Array.isArray(metrics.rows) || metrics.rows.length === 0) {
       errors.push("metrics.rows must be a non-empty array");
     } else {
+      const rowKeys = new Set();
+      const rowSeeds = new Set();
       metrics.rows.forEach((row, index) => {
         if (!isObject(row)) {
           errors.push(`metrics.rows[${index}] must be an object`);
@@ -71,6 +76,8 @@
         }
         if (!isInteger(row.seed)) {
           errors.push(`metrics.rows[${index}].seed must be an integer`);
+        } else {
+          rowSeeds.add(row.seed);
         }
         if (!isFiniteNumber(row.observed_delta_sym)) {
           errors.push(`metrics.rows[${index}].observed_delta_sym must be finite`);
@@ -78,7 +85,31 @@
         if (row.label !== "development_exploratory") {
           errors.push(`metrics.rows[${index}].label must be development_exploratory`);
         }
+        const rowKey = [
+          String(row.direction || row.pair_id || ""),
+          row.src_layer,
+          row.dst_layer,
+          row.map_class,
+          row.seed,
+        ].join("|");
+        if (rowKeys.has(rowKey)) {
+          errors.push(`metrics.rows[${index}] duplicate row key ${rowKey}`);
+        }
+        rowKeys.add(rowKey);
       });
+      if (metrics.row_count !== undefined && metrics.row_count !== metrics.rows.length) {
+        errors.push("metrics.row_count must match metrics.rows length");
+      }
+      if (report.row_count !== undefined && report.row_count !== metrics.rows.length) {
+        errors.push("report.row_count must match metrics.rows length");
+      }
+      if (Array.isArray(report.seeds)) {
+        const declared = Array.from(new Set(report.seeds)).sort((a, b) => a - b);
+        const observed = Array.from(rowSeeds).sort((a, b) => a - b);
+        if (declared.length !== observed.length || declared.some((value, index) => value !== observed[index])) {
+          errors.push("report.seeds must match the distinct seeds present in metrics.rows");
+        }
+      }
     }
     if (!isObject(metrics.controls) || Object.keys(metrics.controls).length === 0) {
       warnings.push("metrics.controls is missing or empty");
@@ -216,6 +247,89 @@
     })).sort((a, b) => a.mapClass.localeCompare(b.mapClass));
   }
 
+  function seedSpreadByMapClass(report) {
+    const uncertainties = isObject(report) && isObject(report.uncertainties) ? report.uncertainties : {};
+    const ranges = Array.isArray(uncertainties.per_cell_seed_ranges) ? uncertainties.per_cell_seed_ranges : [];
+    const groups = new Map();
+    for (const range of ranges) {
+      if (!isObject(range) || typeof range.map_class !== "string") continue;
+      if (!isFiniteNumber(range.seed_spread)) continue;
+      const key = range.map_class;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(range.seed_spread);
+    }
+    return Array.from(groups.entries()).map(([mapClass, values]) => ({
+      mapClass,
+      cells: values.length,
+      meanSpread: values.reduce((a, b) => a + b, 0) / values.length,
+      maxSpread: Math.max(...values),
+    })).sort((a, b) => a.mapClass.localeCompare(b.mapClass));
+  }
+
+  function compareReports(baseReport, candidateReport) {
+    const baseCheck = validatePilotReport(baseReport);
+    const candidateCheck = validatePilotReport(candidateReport);
+    const errors = [
+      ...baseCheck.errors.map((error) => `base: ${error}`),
+      ...candidateCheck.errors.map((error) => `candidate: ${error}`),
+    ];
+    if (errors.length) {
+      return { ok: false, errors, predictions: null, predictionDelta: null, rowCountDelta: null, mapClassDelta: [] };
+    }
+    const base = summarizeReport(baseReport);
+    const candidate = summarizeReport(candidateReport);
+    const baseMaps = mapClassSummary(baseReport.metrics.rows, {});
+    const candidateMaps = mapClassSummary(candidateReport.metrics.rows, {});
+    const baseByName = new Map(baseMaps.map((item) => [item.mapClass, item.mean]));
+    const candidateByName = new Map(candidateMaps.map((item) => [item.mapClass, item.mean]));
+    const mapClasses = Array.from(new Set([...baseByName.keys(), ...candidateByName.keys()])).sort();
+    const predictionDelta = {
+      mae: candidate.prediction.mae === null || base.prediction.mae === null ? null : candidate.prediction.mae - base.prediction.mae,
+      constantBaselineMae: candidate.prediction.constantBaselineMae === null || base.prediction.constantBaselineMae === null
+        ? null : candidate.prediction.constantBaselineMae - base.prediction.constantBaselineMae,
+      maeImprovementVsConstant: candidate.prediction.maeImprovementVsConstant === null || base.prediction.maeImprovementVsConstant === null
+        ? null : candidate.prediction.maeImprovementVsConstant - base.prediction.maeImprovementVsConstant,
+      spearmanRho: candidate.prediction.spearmanRho === null || base.prediction.spearmanRho === null
+        ? null : candidate.prediction.spearmanRho - base.prediction.spearmanRho,
+    };
+    return {
+      ok: true,
+      errors: [],
+      predictions: { base: base.prediction, candidate: candidate.prediction, n: candidate.prediction.n },
+      predictionDelta,
+      rowCountDelta: candidate.rowCount - base.rowCount,
+      mapClassDelta: mapClasses.map((mapClass) => {
+        const baseMean = baseByName.has(mapClass) ? baseByName.get(mapClass) : null;
+        const candidateMean = candidateByName.has(mapClass) ? candidateByName.get(mapClass) : null;
+        return {
+          mapClass,
+          baseMean,
+          candidateMean,
+          delta: baseMean === null || candidateMean === null ? null : candidateMean - baseMean,
+        };
+      }),
+    };
+  }
+
+  function crossCheckGateReport(report, gate) {
+    const reportCheck = validatePilotReport(report);
+    const gateSummary = summarizeGate(gate);
+    const errors = [
+      ...reportCheck.errors.map((error) => `report: ${error}`),
+      ...(gateSummary.ok ? [] : gateSummary.errors.map((error) => `gate: ${error}`)),
+    ];
+    if (reportCheck.ok && gateSummary.ok) {
+      const reportSummary = summarizeReport(report);
+      if (reportSummary.familyCount !== gateSummary.eligibleCount) {
+        errors.push(`eligible_count mismatch: report=${reportSummary.familyCount} gate=${gateSummary.eligibleCount}`);
+      }
+      if (gateSummary.metadataOnly !== true) {
+        errors.push("gate metadata_only must be true");
+      }
+    }
+    return { ok: errors.length === 0, errors, gate: gateSummary };
+  }
+
   function summarizeGate(gate) {
     const errors = [];
     if (!isObject(gate)) {
@@ -284,6 +398,9 @@
     summarizeReport,
     aggregateCells,
     mapClassSummary,
+    seedSpreadByMapClass,
+    compareReports,
+    crossCheckGateReport,
     summarizeGate,
     formatNumber,
     formatPercent,

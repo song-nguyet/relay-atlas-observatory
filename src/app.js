@@ -7,6 +7,8 @@
     report: null,
     reportCheck: null,
     summary: null,
+    compareReport: null,
+    compareCheck: null,
     gate: null,
     gateCheck: null,
     direction: null,
@@ -128,6 +130,30 @@
       state.summary = null;
       state.reportCheck = { ok: false, errors: [error.message], warnings: [] };
       setStatus(`Không đọc được report: ${error.message}`, "error");
+      render();
+    });
+  }
+
+  function loadCompareFile(file) {
+    if (!file) return;
+    file.text().then((text) => {
+      let parsed;
+      try {
+        parsed = JSON.parse(text);
+      } catch (error) {
+        throw new Error(`JSON không hợp lệ: ${error.message}`);
+      }
+      state.compareReport = parsed;
+      state.compareCheck = A.validatePilotReport(parsed);
+      setStatus(
+        state.compareCheck.ok ? "Đã nạp report so sánh." : `Report so sánh bị chặn: ${state.compareCheck.errors[0]}`,
+        state.compareCheck.ok ? "ok" : "error",
+      );
+      render();
+    }).catch((error) => {
+      state.compareReport = null;
+      state.compareCheck = { ok: false, errors: [error.message], warnings: [] };
+      setStatus(`Không đọc được report so sánh: ${error.message}`, "error");
       render();
     });
   }
@@ -256,6 +282,9 @@
     }
     const tone = check.freezeReady ? "good" : "danger";
     const statusText = check.freezeReady ? "freeze_ready: true" : "freeze_ready: false — FROZEN BLOCKED";
+    const crossCheck = state.reportCheck && state.reportCheck.ok
+      ? A.crossCheckGateReport(state.report, state.gate)
+      : null;
     return card(
       "Freeze gate (metadata only)",
       el("div", { class: "stack" }, [
@@ -263,7 +292,11 @@
           pill(statusText, tone),
           pill(`eligible ${check.eligibleCount ?? "—"} / min ${check.minimumEligibleForFreeze ?? "—"}`, "neutral"),
           pill("metadata_only: true", "neutral"),
+          crossCheck ? pill(crossCheck.ok ? "report/gate cross-check OK" : "report/gate mismatch", crossCheck.ok ? "good" : "danger") : null,
         ]),
+        crossCheck && !crossCheck.ok
+          ? el("div", { class: "notice danger", text: `Cross-check lỗi: ${crossCheck.errors.join(" · ")}` })
+          : null,
         check.blockers.length
           ? el("div", { class: "blocker-list" }, check.blockers.map((code) => el("span", { class: "blocker-code", text: code })))
           : el("div", { class: "notice", text: "Không có blocker metadata. Lưu ý: gate chỉ kiểm tra metadata, không tự động preregister hay mở hidden split." }),
@@ -319,6 +352,67 @@
       ]),
       `n=${summary.prediction.n ?? "—"} · development only`,
     ));
+
+    const spread = A.seedSpreadByMapClass(report);
+    if (spread.length) {
+      stack.append(card(
+        "Seed spread (declared per-cell ranges)",
+        el("div", { class: "table-wrap" }, el("table", {}, [
+          el("thead", {}, [el("tr", {}, [
+            el("th", { text: "Map class" }),
+            el("th", { class: "num", text: "cells" }),
+            el("th", { class: "num", text: "mean seed spread" }),
+            el("th", { class: "num", text: "max seed spread" }),
+          ])]),
+          el("tbody", {}, spread.map((item) => el("tr", {}, [
+            el("td", { class: "mono", text: item.mapClass }),
+            el("td", { class: "num", text: item.cells }),
+            el("td", { class: "num", text: A.formatNumber(item.meanSpread, 4) }),
+            el("td", { class: "num", text: A.formatNumber(item.maxSpread, 4) }),
+          ]))),
+        ])),
+        "Spread được lấy từ uncertainties.per_cell_seed_ranges của report; không tự ước lượng lại.",
+      ));
+    }
+
+    if (state.compareReport) {
+      if (!state.compareCheck || !state.compareCheck.ok) {
+        stack.append(errorList(state.compareCheck ? state.compareCheck.errors : ["report so sánh chưa kiểm tra"], "Report so sánh bị chặn"));
+      } else {
+        const comparison = A.compareReports(report, state.compareReport);
+        if (!comparison.ok) {
+          stack.append(errorList(comparison.errors, "Không thể so sánh report"));
+        } else {
+          const d = comparison.predictionDelta;
+          stack.append(card(
+            "So sánh với report đã nạp",
+            el("div", { class: "stack" }, [
+              el("div", { class: "kpi-grid" }, [
+                kpi("Δ MAE (candidate − base)", A.formatNumber(d.mae, 4), "âm = tốt hơn"),
+                kpi("Δ Spearman ρ", A.formatNumber(d.spearmanRho, 3), "candidate − base"),
+                kpi("Δ ΔMAE-vs-constant", A.formatNumber(d.maeImprovementVsConstant, 4), "candidate − base"),
+                kpi("Δ rows", comparison.rowCountDelta, "candidate − base"),
+              ]),
+              el("div", { class: "table-wrap" }, el("table", {}, [
+                el("thead", {}, [el("tr", {}, [
+                  el("th", { text: "Map class" }),
+                  el("th", { class: "num", text: "base mean" }),
+                  el("th", { class: "num", text: "candidate mean" }),
+                  el("th", { class: "num", text: "delta" }),
+                ])]),
+                el("tbody", {}, comparison.mapClassDelta.map((item) => el("tr", {}, [
+                  el("td", { class: "mono", text: item.mapClass }),
+                  el("td", { class: "num", text: A.formatNumber(item.baseMean, 4) }),
+                  el("td", { class: "num", text: A.formatNumber(item.candidateMean, 4) }),
+                  el("td", { class: "num", text: A.formatNumber(item.delta, 4) }),
+                ]))),
+              ])),
+            ]),
+            "Cả hai report đều phải vượt qua validation fail-closed.",
+          ));
+        }
+      }
+    }
 
     const controlsTable = el("table", {}, [
       el("thead", {}, [el("tr", {}, [
@@ -455,6 +549,7 @@
   function init() {
     const reportInput = byId("report-file");
     const gateInput = byId("gate-file");
+    const compareInput = byId("compare-file");
     const clearButton = byId("clear-button");
     if (reportInput) {
       reportInput.addEventListener("change", (event) => {
@@ -468,17 +563,26 @@
         loadGateFile(file);
       });
     }
+    if (compareInput) {
+      compareInput.addEventListener("change", (event) => {
+        const file = event.target.files && event.target.files[0];
+        loadCompareFile(file);
+      });
+    }
     if (clearButton) {
       clearButton.addEventListener("click", () => {
         state.report = null;
         state.reportCheck = null;
         state.summary = null;
+        state.compareReport = null;
+        state.compareCheck = null;
         state.gate = null;
         state.gateCheck = null;
         state.direction = null;
         state.mapClass = null;
         if (reportInput) reportInput.value = "";
         if (gateInput) gateInput.value = "";
+        if (compareInput) compareInput.value = "";
         setStatus("Đã xóa dữ liệu đã nạp.", "");
         render();
       });

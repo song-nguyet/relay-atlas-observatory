@@ -185,6 +185,85 @@ test("summarizes freeze gate blockers and fails closed on invalid metadata", () 
   assert.ok(invalid.blockers.includes("invalid_gate_artifact"));
 });
 
+test("validation catches duplicate rows and seed/report inconsistencies", () => {
+  const duplicate = fixtureReport();
+  duplicate.metrics.rows.push(Object.assign({}, duplicate.metrics.rows[0]));
+  const dupResult = A.validatePilotReport(duplicate);
+  assert.equal(dupResult.ok, false);
+  assert.ok(dupResult.errors.some((e) => e.includes("duplicate")));
+
+  const seedMismatch = fixtureReport();
+  seedMismatch.seeds = [1, 2, 3];
+  const seedResult = A.validatePilotReport(seedMismatch);
+  assert.equal(seedResult.ok, false);
+  assert.ok(seedResult.errors.some((e) => e.includes("seeds")));
+
+  const claimScope = fixtureReport();
+  claimScope.metrics.scope.confirmatory_claim = true;
+  const claimResult = A.validatePilotReport(claimScope);
+  assert.equal(claimResult.ok, false);
+  assert.ok(claimResult.errors.some((e) => e.includes("scope.confirmatory_claim")));
+});
+
+test("seed-spread summary aggregates declared per-cell seed ranges", () => {
+  const report = fixtureReport();
+  report.uncertainties = {
+    per_cell_seed_ranges: [
+      { pair_id: "A->B", src_layer: 6, dst_layer: 12, map_class: "random_orthogonal", seed_spread: 0.2, n_seeds: 5 },
+      { pair_id: "B->A", src_layer: 6, dst_layer: 12, map_class: "random_orthogonal", seed_spread: 0.4, n_seeds: 5 },
+      { pair_id: "A->B", src_layer: 6, dst_layer: 12, map_class: "orthogonal", seed_spread: 0, n_seeds: 5 },
+    ],
+  };
+  const spread = A.seedSpreadByMapClass(report);
+  assert.deepEqual(spread.map((item) => item.mapClass), ["orthogonal", "random_orthogonal"]);
+  const random = spread.find((item) => item.mapClass === "random_orthogonal");
+  assert.equal(random.cells, 2);
+  assert.equal(random.maxSpread, 0.4);
+  assert.ok(Math.abs(random.meanSpread - 0.3) < 1e-12);
+});
+
+test("compareReports computes prediction and map-class deltas", () => {
+  const base = fixtureReport();
+  const candidate = fixtureReport();
+  candidate.metrics.pair_prediction.metrics.mae += 0.02;
+  candidate.metrics.pair_prediction.metrics.spearman_rho -= 0.1;
+  for (const row of candidate.metrics.rows) {
+    if (row.map_class === "raw") row.observed_delta_sym += 0.1;
+  }
+  const comparison = A.compareReports(base, candidate);
+  assert.equal(comparison.ok, true);
+  assert.ok(Math.abs(comparison.predictionDelta.mae - 0.02) < 1e-12);
+  assert.ok(Math.abs(comparison.predictionDelta.spearmanRho + 0.1) < 1e-12);
+  const raw = comparison.mapClassDelta.find((item) => item.mapClass === "raw");
+  assert.ok(Math.abs(raw.delta - 0.1) < 1e-12);
+  assert.equal(comparison.predictions.n, 8);
+
+  const invalid = fixtureReport();
+  invalid.confirmatory_claim = true;
+  const bad = A.compareReports(base, invalid);
+  assert.equal(bad.ok, false);
+  assert.ok(bad.errors.some((e) => e.includes("confirmatory_claim")));
+});
+
+test("crossCheckGateReport compares eligible family count metadata", () => {
+  const report = fixtureReport();
+  const gate = {
+    schema: "neuralese.relay-atlas-freeze-gate.v1",
+    freeze_ready: false,
+    blockers: ["fewer_than_three_eligible_families"],
+    eligible_count: 2,
+    minimum_eligible_for_freeze: 3,
+    metadata_only: true,
+  };
+  const good = A.crossCheckGateReport(report, gate);
+  assert.equal(good.ok, true);
+  assert.deepEqual(good.errors, []);
+  const mismatchGate = Object.assign({}, gate, { eligible_count: 3 });
+  const bad = A.crossCheckGateReport(report, mismatchGate);
+  assert.equal(bad.ok, false);
+  assert.ok(bad.errors.some((e) => e.includes("eligible_count")));
+});
+
 test("static app is offline-first and has no external or network code", () => {
   const root = path.resolve(__dirname, "..");
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
@@ -193,6 +272,7 @@ test("static app is offline-first and has no external or network code", () => {
   assert.match(html, /default-src 'self'/);
   assert.match(html, /id="report-file"/);
   assert.match(html, /id="gate-file"/);
+  assert.match(html, /id="compare-file"/);
   assert.doesNotMatch(app, /\bfetch\s*\(/);
   assert.doesNotMatch(app, /XMLHttpRequest/);
   assert.doesNotMatch(html, /https?:\/\//);

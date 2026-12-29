@@ -21,13 +21,15 @@ Trong app, nạp:
 
 ## Tính năng
 
-- **Fail closed validation:** chỉ nhận `schema_version = neuralese-big-bet-result-v1`, `study_id = DRAFT-RELAY-ATLAS`, `status = pilot`, `evidence_class = internal_self_reported`, `development_only = true`, `confirmatory_claim = false`, rows đều là `development_exploratory` với `observed_delta_sym` hữu hạn. Report có confirmatory claim sai schema bị chặn.
+- **Fail closed validation:** chỉ nhận `schema_version = neuralese-big-bet-result-v1`, `study_id = DRAFT-RELAY-ATLAS`, `status = pilot`, `evidence_class = internal_self_reported`, `development_only = true`, `confirmatory_claim = false`, rows đều là `development_exploratory` với `observed_delta_sym` hữu hạn; kiểm tra thêm duplicate row keys, row_count và tập seed khai báo phải khớp rows. Report có confirmatory claim/sai schema bị chặn.
 - **KPI cards:** eligible families, rows, seeds, held-out pairs, prediction MAE vs constant baseline, Spearman ρ, freeze gate status.
 - **Controls table:** mean target log-probability và mean margin cho text/no-sender/shuffled/random-map controls.
 - **Layer & map-class atlas:** bar chart mean `Δ_sym` theo map class; heatmap lưới src layer × dst layer, gộp seed và hiển thị min/max/n khi hover.
 - **Prediction uncertainty:** MAE, constant baseline, improvement, Spearman ρ, bootstrap 95% ranges (ghi rõ là descriptive, không phải confirmatory inference).
 - **Freeze gate panel:** `freeze_ready`, eligible count vs minimum 3, blocker codes, metadata-only note; gate lỗi fail closed với `invalid_gate_artifact`.
-- **Deviations / limits / artifact hashes:** hiển thị nguyên văn deviation (ví dụ `two_family_pilot`, Pythia reserved) và hash suite/audit/runner/measurement.
+- **Deviations / limits / artifact hashes:** hiển thị nguyên văn deviation (ví dụ `two_family_pilot`, `reduced_grid_dev_fallback`) và hash suite/audit/runner/measurement.
+- **Seed spread & report comparison:** bảng spread theo `map_class` từ `uncertainties.per_cell_seed_ranges`; nạp thêm một report khác để xem delta MAE/Spearman/map-class mean (fail-closed nếu một trong hai report lỗi).
+- **Gate cross-check:** đối chiếu `eligible_count` giữa gate và report; hiển thị badge mismatch thay vì im lặng.
 - **Privacy/offline:** không có `fetch`, không upload, không external fonts/CDN; CSP `default-src 'self'; connect-src 'none'`; mọi DOM dùng `textContent`/`createElement`.
 
 ## Kiểm tra
@@ -36,12 +38,12 @@ Trong app, nạp:
 node --test
 ```
 
-Bộ test hiện có 7 test: schema validation, summary, layer aggregation, map-class summary, gate fail-closed, và static scan bảo đảm app không có network code/external URL.
+Bộ test hiện có 11 test: schema validation sâu (duplicate/seed/scope), summary, layer aggregation, map-class summary, seed spread, report comparison, cross-check gate, gate fail-closed, và static scan bảo đảm app không có network code/external URL.
 
 ## Cấu trúc
 
 ```text
-index.html             giao diện tĩnh, file inputs cho report/gate
+index.html             giao diện tĩnh, file inputs cho report/gate/compare report
 src/analysis.js        logic thuần (UMD: chạy được trong browser và Node)
 src/app.js             render DOM/SVG, không network, không innerHTML
 src/styles.css         dark observatory theme, responsive
