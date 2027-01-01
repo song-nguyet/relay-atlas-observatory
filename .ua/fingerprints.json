@@ -1,0 +1,291 @@
+{
+  "version": "1.0.0",
+  "analysisPolicy": "raw-bytes-v3",
+  "gitCommitHash": "3c56e8a3a78c6e469b8eeadb330a08af909bd6d9",
+  "generatedAt": "2027-01-01T00:35:35.491Z",
+  "files": {
+    ".github/workflows/ci.yml": {
+      "filePath": ".github/workflows/ci.yml",
+      "contentHash": "759185ead4778ac8f81661985824c3e7584405080916171045366e501f68872a",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 32,
+      "hasStructuralAnalysis": false
+    },
+    "README.md": {
+      "filePath": "README.md",
+      "contentHash": "0482693cb3e2f2bcd93dac99435010c6101a7282b7c42d5c935cbf5c2a9e1817",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 76,
+      "hasStructuralAnalysis": false
+    },
+    "examples/relay_atlas_freeze_gate.json": {
+      "filePath": "examples/relay_atlas_freeze_gate.json",
+      "contentHash": "7bbdca731abcae2630cd92661110a1a8b1b379d2f322d593ec42b7a6dbe39e5f",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 26,
+      "hasStructuralAnalysis": false
+    },
+    "examples/relay_atlas_pilot_report.json": {
+      "filePath": "examples/relay_atlas_pilot_report.json",
+      "contentHash": "29c1d6bbceb345e7dc1084537ab71cc4faaa2464b3067a41b0d260dc95e1ef9a",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 145250,
+      "hasStructuralAnalysis": false
+    },
+    "index.html": {
+      "filePath": "index.html",
+      "contentHash": "a68fbea367c4d01a58617c26949991e4064d1e2721f5092f1110a10afe3cdfa7",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 79,
+      "hasStructuralAnalysis": false
+    },
+    "package.json": {
+      "filePath": "package.json",
+      "contentHash": "98c05ef93a7a2d49008d18cbea5fba470aa665595904c22365d878943b9c27a0",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 13,
+      "hasStructuralAnalysis": false
+    },
+    "scripts/bundle_artifacts.py": {
+      "filePath": "scripts/bundle_artifacts.py",
+      "contentHash": "fde78141495f78c78dc5e4741c87ffa038630f79ecbf68e9aae35247b47ca9fe",
+      "functions": [
+        {
+          "name": "sha256",
+          "params": [
+            "path"
+          ],
+          "returnType": "str",
+          "exported": true,
+          "lineCount": 2
+        },
+        {
+          "name": "main",
+          "params": [],
+          "returnType": "int",
+          "exported": true,
+          "lineCount": 23
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "hashlib",
+          "specifiers": [
+            "hashlib"
+          ]
+        },
+        {
+          "source": "json",
+          "specifiers": [
+            "json"
+          ]
+        },
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        }
+      ],
+      "exports": [
+        "sha256",
+        "main"
+      ],
+      "totalLines": 50,
+      "hasStructuralAnalysis": true
+    },
+    "scripts/serve.py": {
+      "filePath": "scripts/serve.py",
+      "contentHash": "19d8d5dc48f77571bc8f299b616ecb88df298157a2e902d40ebab20fe6bc3f50",
+      "functions": [
+        {
+          "name": "main",
+          "params": [],
+          "returnType": "int",
+          "exported": true,
+          "lineCount": 15
+        }
+      ],
+      "classes": [
+        {
+          "name": "Handler",
+          "methods": [
+            "__init__",
+            "end_headers",
+            "log_message"
+          ],
+          "properties": [],
+          "exported": true,
+          "lineCount": 12
+        },
+        {
+          "name": "Server",
+          "methods": [],
+          "properties": [],
+          "exported": true,
+          "lineCount": 3
+        }
+      ],
+      "imports": [
+        {
+          "source": "argparse",
+          "specifiers": [
+            "argparse"
+          ]
+        },
+        {
+          "source": "http.server",
+          "specifiers": [
+            "http.server"
+          ]
+        },
+        {
+          "source": "os",
+          "specifiers": [
+            "os"
+          ]
+        },
+        {
+          "source": "socketserver",
+          "specifiers": [
+            "socketserver"
+          ]
+        },
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        }
+      ],
+      "exports": [
+        "Handler",
+        "Server",
+        "main"
+      ],
+      "totalLines": 56,
+      "hasStructuralAnalysis": true
+    },
+    "src/analysis.js": {
+      "filePath": "src/analysis.js",
+      "contentHash": "3ee8458364d9acef65fed2741a0571cf5194313f5b21ea4174ffd8ab461af1ff",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [
+        "default"
+      ],
+      "totalLines": 409,
+      "hasStructuralAnalysis": true
+    },
+    "src/app.js": {
+      "filePath": "src/app.js",
+      "contentHash": "6a629d4c41f095ec02124ec52573d57386bb2c939dcb800992d3e54f88e53163",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 632,
+      "hasStructuralAnalysis": true
+    },
+    "src/bundled-artifacts.js": {
+      "filePath": "src/bundled-artifacts.js",
+      "contentHash": "e865a81044f517e457b66c2fb43970d69aeba368b5a7b13d968cee743d59e47d",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 3,
+      "hasStructuralAnalysis": true
+    },
+    "src/styles.css": {
+      "filePath": "src/styles.css",
+      "contentHash": "a953b07245955db059c220fa71f1d8d6c133c937234aab1e90a17ca246ddf4e2",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 236,
+      "hasStructuralAnalysis": false
+    },
+    "tests/analysis.test.js": {
+      "filePath": "tests/analysis.test.js",
+      "contentHash": "9abf907d173fc5db48c1574d658c0a7594c50ffbec70b0781ada99da59655ad5",
+      "functions": [
+        {
+          "name": "fixtureReport",
+          "params": [],
+          "exported": false,
+          "lineCount": 92
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "node:test",
+          "specifiers": [
+            "test"
+          ]
+        },
+        {
+          "source": "node:assert/strict",
+          "specifiers": [
+            "assert"
+          ]
+        },
+        {
+          "source": "node:crypto",
+          "specifiers": [
+            "crypto"
+          ]
+        },
+        {
+          "source": "node:fs",
+          "specifiers": [
+            "fs"
+          ]
+        },
+        {
+          "source": "node:path",
+          "specifiers": [
+            "path"
+          ]
+        },
+        {
+          "source": "node:vm",
+          "specifiers": [
+            "vm"
+          ]
+        },
+        {
+          "source": "../src/analysis.js",
+          "specifiers": [
+            "A"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 311,
+      "hasStructuralAnalysis": true
+    }
+  }
+}

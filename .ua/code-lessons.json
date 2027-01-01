@@ -1,0 +1,637 @@
+{
+  "version": 1,
+  "generatedAt": "2027-01-01T00:36:45Z",
+  "files": {
+    "README.md": {
+      "overview": "README là bản đồ định hướng của Relay Atlas Observatory: mô tả mục tiêu dashboard offline zero-dependency, cách chạy bằng trình duyệt hoặc server loopback, các tính năng kiểm tra fail-closed, cách chạy test và sơ đồ cấu trúc thư mục. Đây là node có fan-out lớn nhất của đồ thị vì nó giới thiệu tất cả các file còn lại trong chuyến tham quan. Đọc file này trước sẽ giúp đặt mọi module vào đúng vị trí: `index.html` là vỏ, `analysis.js` là lõi thuần, `app.js` là lớp render.",
+      "sections": [
+        {
+          "title": "Giới thiệu và cam kết offline",
+          "lineRange": [
+            1,
+            9
+          ],
+          "explanation": "Phần đầu đặt tên dự án, badge CI, link live và GitHub, rồi phát biểu mục tiêu cốt lõi: đọc và kiểm tra development pilot artifacts của `DRAFT-RELAY-ATLAS` mà **không upload dữ liệu, không gọi mạng, không cài package ngoài**. Ba ràng buộc này không phải khẩu hiệu mà được thi hành ở code (CSP, không có `fetch`, zero dependency), nên hãy ghi nhớ chúng để đối chiếu khi đọc các file sau.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Cách chạy và nạp dữ liệu",
+          "lineRange": [
+            11,
+            31
+          ],
+          "explanation": "README hướng dẫn hai cách chạy: mở trực tiếp `index.html` hoặc `python3 scripts/serve.py` (bind `127.0.0.1:8765`, đổi port bằng biến môi trường `PORT`). Sau đó mô tả ba file input và một nút bundled: report bắt buộc, freeze gate tùy chọn, report so sánh tùy chọn; đáng chú ý là khi thiếu gate app hiển thị `UNKNOWN` chứ không suy đoán `freeze_ready`. Đoạn cuối tóm tắt con số thật của pilot (960 rows, 32 pair keys, MAE kém hơn baseline) và ghi rõ `scripts/bundle_artifacts.py` sinh ra `src/bundled-artifacts.js` — chính là mắt xích của tour step 7.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Danh sách tính năng",
+          "lineRange": [
+            33,
+            46
+          ],
+          "explanation": "Mục **Tính năng** liệt kê từng khối UI của app: validation fail-closed, KPI cards, controls table, layer & map-class atlas, prediction uncertainty, freeze gate panel, seed spread, so sánh report, deviations/limits/hashes. Mỗi bullet tương ứng gần một-một với một hàm render trong `src/app.js` và một hàm trong `src/analysis.js`, nên bạn có thể dùng danh sách này như bảng tra ngược. Bullet cuối nhắc lại cam kết bảo mật: không `fetch`, không external fonts/CDN, CSP `default-src 'self'; connect-src 'none'`, DOM chỉ dùng `textContent`/`createElement`.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Kiểm tra, cấu trúc, giới hạn",
+          "lineRange": [
+            48,
+            75
+          ],
+          "explanation": "Ba mục cuối là hợp đồng của repo. Mục Kiểm tra ghi lệnh `node --test` và 12 test hiện có; mục Cấu trúc là một sơ đồ ASCII ánh xạ từng đường dẫn sang vai trò của nó; mục Giới hạn nói rõ đây chỉ là viewer cho development pilot, không tạo số liệu, gate chỉ là metadata-only, và nó không thay thế validator Python trong repo hub. Phần giới hạn đáng đọc kỹ vì nó định nghĩa ranh giới trung thực khoa học của cả dự án — điều mà các test sau này sẽ khẳng định bằng máy.",
+          "tourOrder": 1
+        }
+      ]
+    },
+    "examples/relay_atlas_freeze_gate.json": {
+      "overview": "Đây là artifact metadata quyết định pilot có được chuyển sang freeze preregistration hay không. Nó là JSON thuần, nhỏ và có thể đọc hết trong một lượt: `freeze_ready: false`, `eligible_count: 2` so với `minimum_eligible_for_freeze: 3`, bảy blocker code và một khối `release` toàn `null`. File này chính là dữ liệu mà `summarizeGate` và `crossCheckGateReport` trong `src/analysis.js` kiểm tra.",
+      "sections": [
+        {
+          "title": "Blocker codes và ngưỡng freeze",
+          "lineRange": [
+            1,
+            15
+          ],
+          "explanation": "Danh sách `blockers` dùng **mã code** thay vì câu văn (`owner_approval_missing`, `hidden_split_not_frozen`, `external_reviewer_contact_missing`…), giúp validator so khớp chính xác và UI hiển thị được dạng chip. `eligible_count: 2` thấp hơn `minimum_eligible_for_freeze: 3`, nên `freeze_ready` buộc phải là `false`; cờ `metadata_only: true` và câu `note` nhắc rằng gate pass không tự preregister hay mở hidden split. Ba trường này cũng là ba invariant mà `summarizeGate` sẽ kiểm tra.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Khối release toàn null",
+          "lineRange": [
+            16,
+            25
+          ],
+          "explanation": "Khối `release` giữ sáu trường `custodian`, `owner_approval`, `prereg_sha256`, `hidden_split_sha256`, `reveal_rule`, `external_reviewer_contact`, tất cả đều `null`. Ở artifact metadata-only, `null` có nghĩa **\"chưa được phép\"** chứ không phải \"thiếu dữ liệu\" — mỗi giá trị null chính là một blocker tương ứng ở trên. Trường `schema` đặt ra chuỗi phiên bản cố định `neuralese.relay-atlas-freeze-gate.v1`; `analysis.js` so sánh chuỗi này chính xác và fail closed nếu lệch.",
+          "tourOrder": 2
+        }
+      ]
+    },
+    "index.html": {
+      "overview": "`index.html` là shell tĩnh của dashboard: một file HTML thuần chứa CSP, header thương hiệu, khu vực nạp file, vùng `app-root` rỗng để JS đổ nội dung vào, và ba thẻ script `defer`. Không có framework, không có bundler, không có CDN — đây là toàn bộ markup mà `src/app.js` sẽ điều khiển. Việc khai báo CSP ngay trong HTML là quyết định kiến trúc then chốt: chính sách offline được **thực thi ở tầng nền tảng**, không chỉ dựa vào việc code tự nguyện không gọi mạng.",
+      "sections": [
+        {
+          "title": "CSP và referrer policy",
+          "lineRange": [
+            1,
+            10
+          ],
+          "explanation": "`meta` CSP đặt `default-src 'self'`, `connect-src 'none'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'none'`. `connect-src 'none'` chặn cả `fetch`, XHR và WebSocket ở tầng browser, nên kể cả khi có ai thêm network code vào app thì request vẫn bị từ chối. `referrer: no-referrer` ngăn rò rỉ URL khi người dùng bấm link ra ngoài, còn asset duy nhất là `src/styles.css` cùng origin. Đáng chú ý: không có `script-src 'unsafe-inline'`, nghĩa là app không thể dùng inline handler.",
+          "tourOrder": 3
+        },
+        {
+          "title": "Topbar và badge cam kết",
+          "lineRange": [
+            11,
+            25
+          ],
+          "explanation": "Header dùng class `topbar`, `brand`, `brand-mark` với chữ `RA` được đánh dấu `aria-hidden` vì chỉ là trang trí. Ba `pill` tuyên bố cam kết bằng UI: `0 network`, `local-only`, `development only` — biến ràng buộc kỹ thuật thành thứ người dùng nhìn thấy ngay. Pill `warn` được dùng cố ý cho `development only` để màu cảnh báo luôn hiện diện thay vì bị lẫn vào giao diện.",
+          "tourOrder": 3
+        },
+        {
+          "title": "Khu vực nạp artifacts",
+          "lineRange": [
+            26,
+            58
+          ],
+          "explanation": "Section `loader` chứa ba `input type=file` (`report-file`, `gate-file`, `compare-file`) có id khớp với `byId(...)` trong `app.js`, cộng thêm nút `load-bundled-button` và nút xóa. `accept=\"application/json,.json\"` chỉ là gợi ý cho hộp thoại chọn file, không phải kiểm tra thật — validation thật nằm trong `analysis.js`. `div#load-status` mang `role=\"status\"` và `aria-live=\"polite\"` để screen reader đọc thông báo nạp dữ liệu; đây là lý do `setStatus` trong app chỉ cần gán `textContent`.",
+          "tourOrder": 3
+        },
+        {
+          "title": "app-root, footer và thứ tự script",
+          "lineRange": [
+            60,
+            78
+          ],
+          "explanation": "`#app-root` bắt đầu bằng một `empty-state` tĩnh; khi `app.js` chạy, nó sẽ `clear()` và render lại vùng này. Ba script có `defer` với thứ tự phụ thuộc rõ ràng: `analysis.js` (định nghĩa global `RelayAtlasAnalysis`) → `bundled-artifacts.js` (gán `window.RELAY_ATLAS_BUNDLED`) → `app.js` (dùng cả hai). `defer` đảm bảo script chỉ chạy sau khi HTML parse xong và giữ đúng thứ tự xuất hiện, nên `app.js` không cần đợi global từ script khác.",
+          "tourOrder": 3
+        }
+      ]
+    },
+    "src/analysis.js": {
+      "overview": "Đây là lõi phân tích thuần của hệ thống: một module UMD chứa toàn bộ logic validation fail-closed, tóm tắt KPI, gom cell layer grid, thống kê map class, tổng hợp seed spread, so sánh hai report và cross-check freeze gate với report. Vì không chạm vào DOM hay API mạng, cùng đoạn code chạy được cả trong browser (qua global `RelayAtlasAnalysis`) lẫn trong `node:test` — quyết định thiết kế then chốt giúp logic nghiên cứu được kiểm thử tự động. File có fan-in cao vì được `index.html`, `app.js`, test và các node chức năng bên trong cùng phụ thuộc.",
+      "sections": [
+        {
+          "title": "UMD wrapper và hằng số schema",
+          "lineRange": [
+            1,
+            12
+          ],
+          "explanation": "Đây là UMD (Universal Module Definition): nếu `module.exports` tồn tại (Node) thì gắn hàm factory vào đó, ngược lại gắn vào `root.RelayAtlasAnalysis` (browser). `root` được lấy bằng `typeof globalThis !== \"undefined\" ? globalThis : this` để an toàn trên mọi môi trường. Ba hằng số `REPORT_SCHEMA_VERSION`, `REPORT_STUDY_ID`, `GATE_SCHEMA` là chuỗi chính xác duy nhất được chấp nhận — mọi thứ khác đều fail closed.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Type guards",
+          "lineRange": [
+            14,
+            24
+          ],
+          "explanation": "Ba helper nhỏ dùng xuyên suốt file. `isObject` loại `null` và mảng vì trong JavaScript `typeof null === \"object\"` và `typeof [] === \"object\"` — đây là gotcha kinh điển, nếu quên sẽ cho mảng lọt qua như object. `isFiniteNumber` cũng loại `NaN`/`Infinity` để dữ liệu số hỏng không âm thầm trôi vào phép cộng trung bình, còn `isInteger` kiểm tra layer/seed phải nguyên.",
+          "tourOrder": 4
+        },
+        {
+          "title": "validatePilotReport — validation fail-closed",
+          "lineRange": [
+            26,
+            127
+          ],
+          "explanation": "Hàm gom `errors` (chặn) và `warnings` (không chặn) rồi trả `{ ok: errors.length === 0, errors, warnings }`. Phần đầu kiểm tra các trường nhận dạng cốt lõi: đúng `schema_version`, `study_id`, `status === \"pilot\"`, `evidence_class === \"internal_self_reported\"`, `development_only === true` và đặc biệt `confirmatory_claim === false` — bất kỳ report nào tự nhận là confirmatory đều bị chặn. Phần giữa duyệt từng row trong `metrics.rows`: `pair_id`/`map_class` không rỗng, `src_layer`/`dst_layer`/`seed` là integer, `observed_delta_sym` hữu hạn, `label === \"development_exploratory\"`, và chống trùng row bằng key ghép `direction|src|dst|map_class|seed` lưu trong `Set`. Phần cuối đối chiếu `row_count` (cả ở `metrics` và ở root) với độ dài mảng rows, và so tập seed khai báo `report.seeds` với tập seed thực tế trong rows sau khi dedupe và sort. Ba cảnh báo mềm (`controls`, `pair_prediction.metrics`, `deviations`, `limits`) chỉ đẩy vào `warnings` để report thiếu phụ kiện vẫn xem được.",
+          "tourOrder": 4
+        },
+        {
+          "title": "summarizeReport — tóm tắt phẳng cho UI",
+          "lineRange": [
+            129,
+            189
+          ],
+          "explanation": "Hàm biến report lồng nhau thành một object phẳng dễ render: đếm `rowCount`, `seedCount`, suy ra danh sách `directions`, `mapClasses`, `seeds` bằng `Set` + `sort`. `eligibleFamilies` ưu tiên `metrics.scope.eligible_families`, fallback sang `model_manifest.map(m => m.id)` — chi tiết này quan trọng vì `familyCount` được dùng để cross-check với gate. Bootstrap bounds được tính bằng cách lấy `min` của các `low` và `max` của các `high` qua mọi seed (lưu ý đây là bao ngoài của các khoảng, không phải khoảng tin cậy gộp thống kê). Các trường thiếu được thay bằng `null`/`[]`/`{}` thay vì `undefined` để UI luôn có giá trị hiển thị.",
+          "tourOrder": 4
+        },
+        {
+          "title": "aggregateCells — lưới src × dst",
+          "lineRange": [
+            191,
+            228
+          ],
+          "explanation": "Lọc rows theo `options.direction` và `options.mapClass` (bỏ qua row có `observed_delta_sym` không hữu hạn), rồi gom theo key `${src_layer}|${dst_layer}` vào `Map`. Mỗi cell trả `count`, `mean`, `min`, `max` và được sort theo `(srcLayer, dstLayer)`; `srcLayers`/`dstLayers` là danh sách trục duy nhất đã sort. Việc gom seed thành mean/min/max là cách giữ heatmap gọn trong khi vẫn cho hover thấy độ phân tán. Lưu ý direction được suy ra bằng `row.direction || row.pair_id` để tương thích cả hai kiểu đặt tên.",
+          "tourOrder": 4
+        },
+        {
+          "title": "mapClassSummary và seedSpreadByMapClass",
+          "lineRange": [
+            230,
+            267
+          ],
+          "explanation": "`mapClassSummary` gom `observed_delta_sym` theo `map_class`, trả `count` và `mean`, sort bằng `localeCompare` để thứ tự ổn định trên mọi locale. `seedSpreadByMapClass` thì không tự tính spread: nó chỉ đọc các range đã khai báo trong `uncertainties.per_cell_seed_ranges`, bỏ qua entry thiếu `map_class` hoặc `seed_spread` không hữu hạn, rồi tổng hợp `cells`, `meanSpread`, `maxSpread`. Đây là biểu hiện của nguyên tắc \"chỉ hiển thị dữ liệu report khai báo, không tự ước lượng lại\".",
+          "tourOrder": 4
+        },
+        {
+          "title": "compareReports — delta hai report",
+          "lineRange": [
+            269,
+            312
+          ],
+          "explanation": "Điểm đáng chú ý nhất: hàm validate **cả hai** report trước khi làm bất cứ phép tính nào, gắn tiền tố `base:` / `candidate:` vào message lỗi, và nếu có lỗi thì trả `ok: false` với toàn bộ delta là `null`. Chỉ khi cả hai hợp lệ mới gọi `summarizeReport` và `mapClassSummary`. Mọi phép trừ đều kiểm tra `null` hai phía (trả `null` nếu thiếu một bên) — tránh biến `undefined` thành `NaN`. `mapClassDelta` lấy hợp của các map class ở cả hai report nên class chỉ có ở một bên vẫn xuất hiện với `delta: null`.",
+          "tourOrder": 4
+        },
+        {
+          "title": "summarizeGate và crossCheckGateReport",
+          "lineRange": [
+            314,
+            381
+          ],
+          "explanation": "`summarizeGate` kiểm tra `schema`, `freeze_ready` là boolean, `blockers` là mảng string, `metadata_only === true`, `eligible_count` là integer không âm, và bất biến logic \"không thể `freeze_ready: true` khi còn blocker\". Khi có bất kỳ lỗi nào nó trả về trạng thái an toàn cố định với `blockers: [\"invalid_gate_artifact\"]` và `freezeReady: false` — đó là fail-closed của gate. `crossCheckGateReport` gọi cả hai và thêm hai đối chiếu chéo: `reportSummary.familyCount` phải bằng `gateSummary.eligibleCount`, và gate phải `metadataOnly`. Lỗi mismatch được ghép thành chuỗi `eligible_count mismatch: report=… gate=…` để UI hiển thị trực tiếp.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Formatter và export surface",
+          "lineRange": [
+            383,
+            408
+          ],
+          "explanation": "`formatNumber` mặc định 3 chữ số thập phân, `formatPercent` nhân 100 rồi thêm `%`; cả hai trả `\"—\"` cho giá trị không hữu hạn để UI không bao giờ hiện `NaN`. Object trả về là **API công khai** của module: ba hằng số cộng chín hàm. Mọi thứ khác (helper, `Set`, `Map` trung gian) bị ẩn trong closure của factory.",
+          "tourOrder": 4
+        }
+      ]
+    },
+    "src/app.js": {
+      "overview": "`src/app.js` là entry point UI: một IIFE chạy sau `DOMContentLoaded`, giữ toàn bộ state trong một object, đọc report/gate/report-so-sánh qua file input hoặc bundled script, validate bằng `RelayAtlasAnalysis` rồi render KPI, bar chart SVG, heatmap, bảng controls và panel freeze gate. App không dùng `innerHTML`, `fetch` hay XHR — mọi node được dựng bằng `createElement`/`createElementNS` và chữ đi qua `textContent`. Đây là entry point có fan-out 3 vì nó trực tiếp kéo `analysis.js` và `bundled-artifacts.js` vào.",
+      "sections": [
+        {
+          "title": "IIFE, state và DOM helpers",
+          "lineRange": [
+            1,
+            64
+          ],
+          "explanation": "IIFE tạo scope riêng để không rò rỉ biến ra global. `state` giữ `report`, `reportCheck`, `summary`, `compareReport`, `compareCheck`, `gate`, `gateCheck` cùng bộ lọc `direction`/`mapClass` — tất cả trạng thái nằm một chỗ nên `clear()` chỉ cần reset từng trường. `el`/`svgEl` gọi chung `applyAttrs` (xử lý đặc biệt `class`, `text` → `textContent`, `style` object, `on*` → `addEventListener`) và `appendChildren` (string/number thành text node, bỏ qua `null`/`false`/`undefined`). Không có đường nào để chuỗi dữ liệu trở thành HTML: `text` luôn gán qua `textContent`, không có `innerHTML`.",
+          "tourOrder": 5
+        },
+        {
+          "title": "UI primitives",
+          "lineRange": [
+            65,
+            101
+          ],
+          "explanation": "Năm hàm nhỏ dựng các khối giao diện lặp lại: `pill(text, tone)` cho badge, `kpi(label, value, sub, tone)` cho ô số liệu, `card(title, body, subtitle)` cho panel, `setStatus(message, tone)` cập nhật `#load-status`, và `errorList(errors, title)` hiển thị danh sách lỗi fail-closed. Chúng đảm bảo mọi chỗ trong app có cùng cấu trúc class (`pill neutral`, `kpi warn`, `card`) khớp với `styles.css`, và `String(value)` được ép trước khi gán.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Bốn hàm nạp dữ liệu",
+          "lineRange": [
+            103,
+            212
+          ],
+          "explanation": "`loadReportFile`, `loadGateFile`, `loadCompareFile` dùng `file.text()` (File API cục bộ, không mạng), bọc `JSON.parse` trong try/catch để đổi lỗi parse thành thông báo tiếng Việt, rồi validate và `render()`. `loadReportFile` còn tự chọn `direction`/`mapClass` mặc định nếu bộ lọc hiện tại không còn nằm trong tập mới, và reset `summary` về `null` khi report bị chặn. `loadBundledArtifacts` đọc `window.RELAY_ATLAS_BUNDLED`, validate cả report và gate, và không gọi mạng — nhờ đó nút bundled hoạt động khi mở `file://`. Mọi nhánh lỗi đều gán `*Check = { ok: false, errors: [...] }` để UI hiển thị lý do chặn thay vì im lặng.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Bar chart SVG và màu heatmap",
+          "lineRange": [
+            214,
+            264
+          ],
+          "explanation": "`renderBarChart` dựng SVG thủ công với trục 0 ở giữa: bề rộng mỗi thanh tỉ lệ `|mean| / maxAbs`, thanh dương tô đỏ (`#ff8f8f`) lệch phải, thanh âm tô teal (`#57d8c8`) lệch trái. `maxAbs` có sàn `1e-9` để tránh chia 0, và `Math.max(barWidth, 0.5)` giữ thanh bằng 0 vẫn nhìn thấy. `heatmapCellClass` chuẩn hoá `mean/maxAbs` về `[-1, 1]`, tính `alpha = 0.16 + 0.74*|ratio|` cho cường độ, chọn RGB đỏ/teal theo dấu, và đổi màu chữ sang tối khi `|ratio| > 0.62` để đảm bảo tương phản.",
+          "tourOrder": 5
+        },
+        {
+          "title": "renderHeatmap",
+          "lineRange": [
+            266,
+            299
+          ],
+          "explanation": "Dùng `Map` tra cứu theo key `src|dst` để dựng bảng chữ nhật đầy đủ từ `grid.srcLayers` × `grid.dstLayers`; ô không có cell được vẽ `heat-cell missing` với `—`. Mỗi ô là một `div` mang `title` chứa mean, min, max và `n` — đây là cách hiện thống kê chi tiết khi hover mà không cần JS tooltip. Bảng được bọc trong `.table-wrap` để cuộn ngang trên màn hình hẹp.",
+          "tourOrder": 5
+        },
+        {
+          "title": "gatePanel — freeze gate fail-closed",
+          "lineRange": [
+            301,
+            336
+          ],
+          "explanation": "Ba nhánh rõ ràng: chưa có gate → notice cảnh báo và nói rõ không suy ra `freeze_ready` từ report; gate không hợp lệ → `errorList`; gate hợp lệ → các pill (`freeze_ready`, `eligible x / min y`, `metadata_only: true`) kèm cross-check với report. Cross-check chỉ chạy khi `reportCheck.ok`, và mismatch hiển thị pill đỏ cộng notice liệt kê lỗi thay vì im lặng. Blocker code được render thành từng `span.blocker-code`; khi không có blocker vẫn kèm câu nhắc rằng gate chỉ kiểm metadata, không tự preregister hay mở hidden split.",
+          "tourOrder": 5
+        },
+        {
+          "title": "renderReport phần 1 — KPI, prediction, seed spread",
+          "lineRange": [
+            338,
+            405
+          ],
+          "explanation": "Phần đầu của `renderReport` dựng card tổng quan với badge (`pilot / development_exploratory`, `confirmatory_claim: false`, `source …`) và KPI grid: eligible families (tô `warn` nếu < 3), rows, seeds, held-out pairs, MAE, Spearman ρ, và Freeze gate. Trạng thái gate là `READY`/`BLOCKED`/`UNKNOWN` — `UNKNOWN` khi chưa nạp gate, đúng cam kết không suy đoán. Card prediction hiển thị MAE, baseline, ΔMAE, ρ, hai khoảng bootstrap và một notice nói rõ đây là descriptive, không phải confirmatory inference. Seed spread chỉ được append nếu `seedSpreadByMapClass` trả phần tử (tức report thực sự có `per_cell_seed_ranges`), và cảnh báo schema từ validation được hiển thị ngay dưới KPI.",
+          "tourOrder": 5
+        },
+        {
+          "title": "So sánh report và bảng controls",
+          "lineRange": [
+            407,
+            464
+          ],
+          "explanation": "Nếu có `state.compareReport`, app phân biệt hai trường hợp: report so sánh bị chặn → `errorList`, ngược lại gọi `A.compareReports(report, state.compareReport)` và render KPI delta (ΔMAE, Δρ, ΔΔMAE-vs-constant, Δrows) cùng bảng map-class delta. Chú thích `\"âm = tốt hơn\"` cho ΔMAE giúp người đọc không nhầm dấu. Bảng controls map từ `summary.controls` đã được chuẩn hoá, dùng `?? \"—\"` cho `n` và `formatNumber` cho hai giá trị mean; nếu rỗng thì thay bằng notice.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Bộ lọc, atlas, gate, deviations, hashes",
+          "lineRange": [
+            466,
+            549
+          ],
+          "explanation": "Hai `<select>` (`direction-select`, `map-class-select`) ghi vào `state` rồi gọi `render()` lại — đây là state-driven re-render, không cập nhật DOM cục bộ. Mỗi lần render lại gọi `A.mapClassSummary` cho bar chart và `A.aggregateCells` cho heatmap với bộ lọc hiện tại. Sau đó card `gatePanel()` được chèn, rồi hai card `Deviations` và `Limits & non-claims`, rồi bảng `Artifact hashes` chỉ giữ các entry có giá trị string (bỏ qua object lồng). Toàn bộ chữ đến từ report đều đi qua `text` → `textContent`.",
+          "tourOrder": 5
+        },
+        {
+          "title": "render, init và bootstrap",
+          "lineRange": [
+            551,
+            631
+          ],
+          "explanation": "`render()` là router duy nhất: xóa sạch `#app-root` rồi chọn một trong ba trạng thái — chưa có report (empty state), report bị chặn (error list fail-closed), hoặc report hợp lệ (full dashboard); gate panel vẫn hiển thị độc lập ở hai nhánh đầu nếu đã nạp gate. `init()` gắn listener `change` cho ba file input, `click` cho nút bundled, và nút xóa reset toàn bộ `state`, xóa `.value` của các input để cùng file có thể chọn lại, rồi `render()`. Cuối file kiểm tra `document.readyState === \"loading\"` để gọi `init` ngay nếu DOM đã sẵn sàng hoặc đợi `DOMContentLoaded` — an toàn với script `defer`.",
+          "tourOrder": 5
+        }
+      ]
+    },
+    "src/bundled-artifacts.js": {
+      "overview": "Đây là file **sinh tự động** bởi `scripts/bundle_artifacts.py`, gồm đúng hai dòng: một comment cảnh báo không sửa tay và một câu gán `window.RELAY_ATLAS_BUNDLED = Object.freeze({...})`. Payload nhúng cứng pilot report (960 rows) và freeze gate (7 blockers) kèm `reportSha256`, `gateSha256`, `reportPath`, `gatePath` và `schema` `relay-atlas-observatory.bundled.v1`. Nhờ file này, nút \"Nạp pilot development đã đóng gói (thật)\" render được dữ liệu thật mà không cần một lần `fetch` nào; vì là file sinh, nguồn sự thật luôn là `examples/` + script, không bao giờ sửa tay.",
+      "sections": [
+        {
+          "title": "Bundle sinh tự động (toàn bộ file)",
+          "lineRange": [
+            1,
+            2
+          ],
+          "explanation": "Dòng 1 là comment đánh dấu file được sinh bởi `scripts/bundle_artifacts.py` và không được sửa tay; dòng 2 gán `window.RELAY_ATLAS_BUNDLED` bằng một object literal khổng lồ bọc trong `Object.freeze`. `Object.freeze` ngăn thêm/xoá/gán lại thuộc tính — một lớp bất biến đặt trên artifact để UI không vô tình đột biến dữ liệu đang hiển thị. Cặp `reportSha256`/`gateSha256` là SHA-256 của byte thô hai file trong `examples/`, cho phép phát hiện bundle bị lệch so với file gốc; test `tests/analysis.test.js` đối chiếu cả hash lẫn JSON serialized, còn CI build lại rồi fail nếu `git diff --exit-code` khác. Nội dung thân file là dữ liệu tuần tự hoá chứ không phải code viết tay, nên không có logic nào để đọc thêm ở đây.",
+          "tourOrder": 6
+        }
+      ]
+    },
+    "scripts/bundle_artifacts.py": {
+      "overview": "`scripts/bundle_artifacts.py` là bước build-time biến hai file trong `examples/` thành `src/bundled-artifacts.js`, tính SHA-256 cho từng artifact và đông cứng kết quả bằng `Object.freeze`. Script chỉ dùng stdlib (`hashlib`, `json`, `pathlib`), chạy được bằng `python3 scripts/bundle_artifacts.py` hoặc `npm run bundle`. Hiểu script này là hiểu vì sao dashboard offline vẫn hiển thị được dữ liệu \"thật\" mà không gọi mạng.",
+      "sections": [
+        {
+          "title": "Docstring, import và đường dẫn",
+          "lineRange": [
+            1,
+            16
+          ],
+          "explanation": "Docstring nêu rõ mục tiêu: không có mạng lúc runtime, `index.html` nạp script cùng origin để UI validate và render artifact thật mà không cần `fetch`/upload. `ROOT = Path(__file__).resolve().parent.parent` neo đường dẫn vào thư mục gốc repo, nên script chạy đúng dù người dùng đứng ở thư mục nào. Ba hằng `REPORT`, `GATE`, `OUT` là hợp đồng đường dẫn — đổi tên file trong `examples/` bắt buộc sửa ba dòng này.",
+          "tourOrder": 7
+        },
+        {
+          "title": "sha256 helper",
+          "lineRange": [
+            19,
+            20
+          ],
+          "explanation": "Hàm một dòng hash **byte thô** của file (`path.read_bytes()`) và trả hex digest. Việc hash byte thô thay vì JSON đã parse nghĩa là hash nhạy cảm với cả định dạng/khoảng trắng, nên nó phát hiện được mọi thay đổi file gốc. Đây cũng là giá trị được so với `sha256(reportText)` trong test.",
+          "tourOrder": 7
+        },
+        {
+          "title": "main — đọc artifact và dựng payload",
+          "lineRange": [
+            23,
+            37
+          ],
+          "explanation": "`main()` đọc bytes, parse UTF-8 JSON cho từng artifact, rồi dựng `payload` với `schema` cố định `relay-atlas-observatory.bundled.v1`, `sourceNote`, hai đường dẫn tương đối, và hai hash tính trực tiếp từ bytes đã đọc (nên file chỉ đọc một lần, không có race giữa hash và parse). Thứ tự key trong payload là chủ ý: metadata (schema, note, path, hash) đứng trước, report và gate nặng nhất đứng cuối, giúp đầu file bundle dễ đọc.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Tuần tự hoá, ghi file và main guard",
+          "lineRange": [
+            38,
+            49
+          ],
+          "explanation": "`json.dumps(..., ensure_ascii=False, separators=(\",\", \":\"))` cho JSON gọn một dòng, giữ nguyên ký tự Unicode; `.replace(\"</\", \"<\\\\/\")` là biện pháp phòng thủ kinh điển chống chuỗi `</script>` trong dữ liệu phá vỡ thẻ script (dù file được nạp bằng `src=`). File ra có comment `do not edit manually` rồi `window.RELAY_ATLAS_BUNDLED = Object.freeze(...)`. `print` báo kích thước và 12 ký tự đầu của mỗi hash để log dễ đối chiếu. `if __name__ == \"__main__\": raise SystemExit(main())` đảm bảo hàm chỉ tự chạy khi gọi từ CLI/npm, không chạy khi bị import.",
+          "tourOrder": 7
+        }
+      ]
+    },
+    "scripts/serve.py": {
+      "overview": "`scripts/serve.py` là static file server zero-dependency chỉ bind loopback (mặc định `127.0.0.1`, chấp nhận `localhost`/`::1`), gửi `Cache-Control: no-store`, `nosniff`, `no-referrer` và từ chối mọi host ngoài loopback. Nó tồn tại để mở Observatory cục bộ ở chế độ chặt hơn mở `file://`, đồng thời giữ nguyên cam kết không phơi dữ liệu ra mạng. Cấu trúc gồm lớp `Handler`, lớp `Server` và hàm `main`.",
+      "sections": [
+        {
+          "title": "Docstring, import và ROOT",
+          "lineRange": [
+            1,
+            15
+          ],
+          "explanation": "Docstring nêu ba cam kết: chỉ `127.0.0.1`, zero dependency, no-store headers; và nhắc rằng bản thân app vẫn không gọi mạng. Import chỉ dùng stdlib (`argparse`, `http.server`, `os`, `socketserver`, `pathlib`) — đúng tinh thần zero-dependency. `ROOT` neo thư mục phục vụ vào gốc repo thay vì thư mục hiện tại của người chạy lệnh.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Handler — header bảo mật",
+          "lineRange": [
+            18,
+            29
+          ],
+          "explanation": "`Handler` kế thừa `SimpleHTTPRequestHandler` và truyền `directory=str(ROOT)` vào constructor để không ai đoán được thư mục gốc. `end_headers` được override để chèn thêm ba header trước khi gửi: `Cache-Control: no-store` (tránh trình duyệt cache artifact cũ), `X-Content-Type-Options: nosniff` và `Referrer-Policy: no-referrer`. `log_message` bị vô hiệu hoá (trả về ngay) để terminal không ồn ào; nó cũng là điểm lưu ý cho ai muốn bật log debug.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Server — threading và reuse",
+          "lineRange": [
+            32,
+            34
+          ],
+          "explanation": "`Server` trộn `socketserver.ThreadingMixIn` vào `HTTPServer` để phục vụ nhiều request đồng thời (trình duyệt luôn mở nhiều kết nối), đặt `daemon_threads = True` để tiến trình thoát được ngay khi Ctrl+C, và `allow_reuse_address = True` để khởi động lại cùng port không dính `Address already in use`.",
+          "tourOrder": 8
+        },
+        {
+          "title": "main — chỉ bind loopback",
+          "lineRange": [
+            37,
+            55
+          ],
+          "explanation": "`argparse` nhận `--host` (mặc định `127.0.0.1`) và `--port` (mặc định lấy từ env `PORT`, rồi `8765`). Dòng quan trọng nhất là kiểm tra `args.host not in (\"127.0.0.1\", \"localhost\", \"::1\")` → `parser.error(...)`: mọi host ngoài loopback bị từ chối ngay trước khi socket được tạo, thay vì bind rồi cảnh báo. `with Server(...) as server` đảm bảo socket được đóng khi thoát; vòng `serve_forever()` bắt `KeyboardInterrupt` để in `stopped` gọn gàng. `if __name__ == \"__main__\"` giữ script an toàn khi import.",
+          "tourOrder": 8
+        }
+      ]
+    },
+    "tests/analysis.test.js": {
+      "overview": "`tests/analysis.test.js` dùng `node:test` + `node:assert/strict` (không cần jest/mocha) để kiểm tra toàn bộ `src/analysis.js` và biến các cam kết kiến trúc thành assertion máy kiểm được. Nó dựng một fixture report 16 rows hợp lệ thay vì đọc artifact 960 rows (nhanh, tập trung vào edge case), rồi kiểm validation fail-closed, summary, layer aggregation, map-class, seed spread, so sánh report, cross-check gate. Hai test cuối là \"architecture test\": bundle phải byte-identical/hash khớp với `examples/`, và app tĩnh phải thật sự offline (không `fetch`/XHR/`innerHTML`, HTML có CSP `default-src 'self'`). Đây là node có fan-in cao nhất vì ba module `src/` và CI cùng trỏ vào đây.",
+      "sections": [
+        {
+          "title": "Import và module cần test",
+          "lineRange": [
+            1,
+            9
+          ],
+          "explanation": "`\"use strict\"` bật strict mode; các module `node:test`, `node:assert/strict`, `node:crypto`, `node:fs`, `node:path`, `node:vm` đều là built-in nên test chạy không cần `npm install`. `A = require(\"../src/analysis.js\")` chạy qua nhánh UMD `module.exports` của analysis, chứng minh cùng file phục vụ cả Node lẫn browser. `vm` được import sẵn cho test bundle ở phần cuối.",
+          "tourOrder": 9
+        },
+        {
+          "title": "fixtureReport — report tổng hợp 16 rows",
+          "lineRange": [
+            11,
+            102
+          ],
+          "explanation": "Fixture sinh 2 direction × 2 map class × 2 cell `[6,12]`/`[12,6]` × 2 seed = 16 rows, `observed_delta_sym` lấy từ mảng 8 giá trị lặp lại. Report được dựng đầy đủ các trường mà validator đòi: `schema_version`, `study_id`, `status: pilot`, `confirmatory_claim: false`, `row_count` khớp, `seeds: [1,2]`, `model_manifest` hai family A/B, `metrics.scope` với `eligible_families`/`family_count: 2`. Fixture cũng có `pair_prediction.metrics`, `bootstrap_by_seed` hai seed, bốn controls, deviations/limits và artifact hash — đúng \"hình dạng\" artifact thật ở mức tối thiểu. Nhờ `row_count` và `seeds` tự tính từ `rows.length`, fixture luôn tự nhất quán trừ khi test cố ý phá.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Test validation fail-closed",
+          "lineRange": [
+            104,
+            124
+          ],
+          "explanation": "Test đầu khẳng định fixture hợp lệ trả `ok: true`, `errors: []`, `warnings: []` — quan trọng là `warnings` rỗng vì fixture có đủ controls/prediction/deviations/limits. Test thứ hai phá hai tình huống: đặt `confirmatory_claim = true` (phải có lỗi chứa `confirmatory_claim`) và xóa rỗng `metrics.rows` (phải có lỗi chứa `rows`). Message lỗi được assert bằng `includes(...)` thay vì so khớp nguyên chuỗi để test không giòn khi câu chữ thay đổi.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Test summary và layer aggregation",
+          "lineRange": [
+            126,
+            158
+          ],
+          "explanation": "`summarizeReport` được kiểm các con số suy ra: 16 rows, 2 seeds, directions `[\"A->B\",\"B->A\"]`, mapClasses sort theo alphabet `[\"orthogonal\",\"raw\"]`, `familyCount: 2`, prediction `mae 0.21` / baseline `0.3` / `rho 0.55`, 4 controls, bootstrap bounds lấy `min` low (`0.14`) và `max` high (`0.3`). Test `aggregateCells` lọc đúng `A->B` + `orthogonal`: trục `[6,12]` cả hai phía, chỉ 2 cells, mỗi cell `count: 2` (2 seed) và các bất biến `min <= mean <= max`. Chú thích trong test giải thích vì sao seed 1 và 2 có giá trị giống nhau do mảng 8 giá trị lặp lại 2 lần.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Test map-class summary và freeze gate",
+          "lineRange": [
+            160,
+            188
+          ],
+          "explanation": "`mapClassSummary` với options rỗng trả hai class đã sort; lọc theo direction `B->A` thì mỗi class còn `count: 4` (2 cell × 2 seed). Test gate dựng một gate tối thiểu (không có `note`/`release`) và khẳng định `summarizeGate` chấp nhận, trả `freezeReady: false`, đúng số blocker và `eligibleCount: 2`. Gate thứ hai cố ý sai `schema: \"wrong\"` và `freeze_ready: true` — kết quả phải `ok: false`, `freezeReady: false`, và `blockers` chứa mã cố định `invalid_gate_artifact`.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Test trùng row, lệch seed và seed spread",
+          "lineRange": [
+            190,
+            225
+          ],
+          "explanation": "Ba kịch bản fail-closed được thử: push bản sao của `rows[0]` → lỗi `duplicate`; khai `seeds = [1,2,3]` khi rows chỉ có `{1,2}` → lỗi `seeds`; đặt `metrics.scope.confirmatory_claim = true` → lỗi `scope.confirmatory_claim`. Test seed spread dựng `uncertainties.per_cell_seed_ranges` với ba entry: hai `random_orthogonal` (`spread 0.2` và `0.4`) và một `orthogonal` (`0`), rồi kiểm `cells: 2`, `maxSpread: 0.4` và `meanSpread ≈ 0.3` với dung sai `1e-12` — chứng minh app không tự tính lại mà chỉ gom đúng dữ liệu khai báo.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Test so sánh report và cross-check gate",
+          "lineRange": [
+            227,
+            267
+          ],
+          "explanation": "`compareReports` được kiểm bằng cách cộng `0.02` vào MAE, trừ `0.1` vào Spearman và cộng `0.1` cho các row `raw` của candidate; delta phải khớp đúng từng giá trị với dung sai `1e-12`, và `predictions.n` là `8`. Nhánh fail-closed: candidate có `confirmatory_claim = true` → `ok: false` và `errors` có `confirmatory_claim`. Test cross-check dùng gate `eligible_count: 2` khớp report `family_count: 2` → `ok: true`; đổi gate thành `3` → `ok: false` kèm lỗi `eligible_count`.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Test bundle byte-identical",
+          "lineRange": [
+            269,
+            292
+          ],
+          "explanation": "Test đọc bytes thật của hai artifact trong `examples/`, tính SHA-256 bằng `crypto.createHash`, rồi chạy `src/bundled-artifacts.js` trong sandbox `{ window: {} }` bằng `vm.runInNewContext` — cách chạy script browser trong Node mà không cần DOM. Nó so `reportSha256`/`gateSha256` với hash file gốc, so `JSON.stringify(bundled.report)` với `JSON.stringify(JSON.parse(reportText))` (bảo đảm nội dung chính xác tới từng key), rồi validate report, khẳng định gate có đúng 7 blockers và `freeze_ready: false`, và cross-check `ok: true`. Đây là \"generated file drift check\" chạy ở tầng test, bổ sung cho bước `git diff --exit-code` trong CI.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Test app tĩnh thật sự offline",
+          "lineRange": [
+            294,
+            310
+          ],
+          "explanation": "Test đọc `index.html` và `src/app.js` như **text** rồi assert cấu trúc: HTML phải có `Content-Security-Policy`, `default-src 'self'`, các id `report-file`, `gate-file`, `compare-file`, `load-bundled-button`, và tham chiếu `src/bundled-artifacts.js`; `app.js` phải có `loadBundledArtifacts`. Quan trọng hơn là các assert phủ định: `app.js` không khớp `\\bfetch\\s*\\(`, không `XMLHttpRequest`, không `innerHTML`; HTML không chứa `https?://`. Đây là \"architecture test\" điển hình: nó biến cam kết bảo mật thành thứ CI fail nếu ai đó vô tình thêm network code hoặc external URL.",
+          "tourOrder": 9
+        }
+      ]
+    },
+    "package.json": {
+      "overview": "`package.json` là manifest vận hành: tên `relay-atlas-observatory`, phiên bản `0.1.0`, license MIT, và ba npm script `test` (`node --test`), `serve` (`python3 scripts/serve.py`), `bundle` (`python3 scripts/bundle_artifacts.py`). Không có `dependencies`/`devDependencies` — đúng cam kết zero-dependency. Ba script nối manifest tới đúng ba công cụ ở tour step 7–9, cho thấy workflow của dự án chạy được mà không cài package ngoài.",
+      "sections": [
+        {
+          "title": "Định danh và mô tả package",
+          "lineRange": [
+            1,
+            5
+          ],
+          "explanation": "`name`, `version`, `private: true` (không có ý định publish lên npm), `description` tóm tắt đúng vai trò dashboard offline cho development reports và freeze gates. Việc không khai báo `dependencies` hay `devDependencies` là chủ ý: Node `node:test` có sẵn, Python chỉ dùng stdlib, nên `npm install` không cần chạy.",
+          "tourOrder": 10
+        },
+        {
+          "title": "Ba npm script",
+          "lineRange": [
+            6,
+            10
+          ],
+          "explanation": "`test` chạy `node --test` (tự tìm `tests/*.test.js`), `serve` gọi `python3 scripts/serve.py`, `bundle` gọi `python3 scripts/bundle_artifacts.py`. Không có script build, lint hay start phức tạp — mỗi script ánh xạ một-một tới file đã có trong repo. Đáng lưu ý là `serve` và `bundle` gọi `python3` trực tiếp, nên máy cần Python 3 thay vì chỉ Node.",
+          "tourOrder": 10
+        },
+        {
+          "title": "License",
+          "lineRange": [
+            11,
+            12
+          ],
+          "explanation": "`license: MIT` là trường cuối, đóng object JSON. Không có `repository`/`author`/`engines` — manifest giữ tối giản có chủ ý, giống phong cách zero-dependency của cả dự án.",
+          "tourOrder": 10
+        }
+      ]
+    },
+    "src/styles.css": {
+      "overview": "`src/styles.css` tạo giao diện dark-teal cho Observatory bằng CSS thuần, không preprocessor: bảng design token trong `:root` (màu nền/card/accent/warn/danger/good, font mono/sans), rồi styling cho topbar, card, KPI grid, pill, file loader, bảng, heatmap cell, blocker code, notice và footer. Các biến token cho phép trạng thái đạt/không đạt (`good` vs `danger`) đổi màu ở một chỗ thay vì rải khắp markup. Media query cho màn hình hẹp đảm bảo dashboard đọc được trên thiết bị nhỏ.",
+      "sections": [
+        {
+          "title": "Design tokens trong :root",
+          "lineRange": [
+            1,
+            16
+          ],
+          "explanation": "Mọi màu và font được khai báo một lần dưới dạng CSS custom properties trên `:root`: nền `--bg`/`--bg-2`, card `--card`/`--card-2`, đường kẻ `--line`, chữ `--text`/`--muted`, accent teal `--accent`/`--accent-2`, và ba màu trạng thái `--warn`/`--danger`/`--good`. Hai token font `--mono`/`--sans` dùng system font stack nên không tải font ngoài (đúng cam kết offline). Nhờ cascade, đổi một biến là đổi toàn bộ giao diện mà không cần preprocessor.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Reset, nền và code inline",
+          "lineRange": [
+            18,
+            35
+          ],
+          "explanation": "`* { box-sizing: border-box }` và reset margin/padding cho `html, body`. `body` dùng hai `radial-gradient` teal/xanh nhạt chồng lên `var(--bg)` để tạo chiều sâu kiểu \"observatory\" mà không cần ảnh nền (vì CSP chỉ cho `img-src 'self' data:`). `code` chuyển sang font mono và màu `--accent-2` để các tên file/schema nổi bật trên nền tối.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Topbar, brand và heading",
+          "lineRange": [
+            37,
+            66
+          ],
+          "explanation": "`.topbar` là flex wrap có `justify-content: space-between`, padding ngang theo `clamp(16px, 4vw, 48px)` để responsive mượt. `.brand-mark` là ô vuông bo góc với gradient teal và font mono, tạo điểm nhận diện chữ `RA`. Heading dùng `clamp()` cho `h1` nên tự co giãn; `.subtitle, .brand p` và `.top-badges` xử lý phụ đề và hàng pill.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Layout chính, card và file loader",
+          "lineRange": [
+            67,
+            96
+          ],
+          "explanation": "`main` giới hạn `max-width: 1320px` và căn giữa. `.card` là khối nền gradient tối, viền `--line`, bo góc 16px và shadow. `.file-grid` dùng `repeat(auto-fit, minmax(250px, 1fr))` để ba ô file tự xếp cột; `.file-box` là `<label>` viền đứt nét, hover đổi sang `--accent` để báo có thể bấm. `.load-status` có `min-height` cố định (tránh layout nhảy khi thông báo xuất hiện) và hai trạng thái `.error` (đỏ) / `.ok` (xanh).",
+          "tourOrder": 11
+        },
+        {
+          "title": "Nút và pill trạng thái",
+          "lineRange": [
+            98,
+            126
+          ],
+          "explanation": "`.btn` có style cơ bản, bản `.ghost` nền trong suốt cho nút phụ (xóa dữ liệu); cả hai hover viền sang `--accent`. `.pill` là capsule bo tròn 999px với bốn biến thể màu: `neutral` (chữ muted), `warn` (nền `--warn`, chữ tối), `danger` (nền `--danger`), `good` (nền `--good`). Chữ trong pill đổi sang màu tối để đảm bảo tương phản trên nền màu sáng — đây là lý do pill trạng thái đọc được ngay cả với người khó phân biệt màu.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Stack, panel head và KPI grid",
+          "lineRange": [
+            128,
+            144
+          ],
+          "explanation": "`.stack` là grid gap 18px dùng để xếp các card dọc trong `app.js`; `.panel-head` và `.badge-row` là hai hàng flex wrap chứa tiêu đề/phụ đề và các pill. `.kpi-grid` dùng `repeat(auto-fit, minmax(155px, 1fr))` nên tự xuống dòng khi hẹp. Mỗi `.kpi` có label chữ hoa nhỏ, value font mono lớn, sub muted; `.kpi.good/.warn/.danger .kpi-value` đổi màu số liệu theo trạng thái — đúng tinh thần design token.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Bảng và cột đôi",
+          "lineRange": [
+            146,
+            156
+          ],
+          "explanation": "`.two-col` là grid tự chia hai cột khi đủ chỗ (`minmax(320px, 1fr)`) cho cặp bar chart + heatmap, Deviations + Limits. `.table-wrap` có `overflow-x: auto` để bảng rộng cuộn ngang thay vì phá layout. `table` dùng `border-collapse: collapse`, `th` chữ hoa nhỏ muted, còn `td.num`/`th.num` căn phải và dùng font mono để số liệu thẳng cột. `.mono` và `.muted` là hai utility class nhỏ.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Bộ lọc, select và chart",
+          "lineRange": [
+            157,
+            166
+          ],
+          "explanation": "`select` được style khớp theme tối (nền `#0d2231`, viền xanh, bo góc 8px) để control bộ lọc không phải widget mặc định xấu xí của trình duyệt. `.chart` cho phép cuộn ngang nếu SVG rộng hơn khung; `.chart svg` đặt `max-width: 100%; height: auto` để viewBox co giãn theo khung.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Heatmap cell",
+          "lineRange": [
+            168,
+            183
+          ],
+          "explanation": "`.heatmap` dùng `border-collapse: separate; border-spacing: 4px` để tạo khe giữa các ô thay vì kẻ bảng. `.heat-cell` là ô bo góc, canh giữa, font mono đậm; màu nền thực tế được set **inline** từ `heatmapCellClass` trong `app.js` (rgba đỏ/teal theo mean), nên CSS chỉ đặt kích thước và chữ. `.heat-cell.missing` là biến thể xám cho ô không có dữ liệu.",
+          "tourOrder": 11
+        },
+        {
+          "title": "Danh sách, blocker, notice, footer, responsive",
+          "lineRange": [
+            185,
+            235
+          ],
+          "explanation": "Phần cuối gom các khối còn lại: `.list-clean` cho deviations/limits, `.blocker-list`/`.blocker-code` cho chip mã blocker màu đỏ nhạt, `.error-box` cho panel lỗi fail-closed, `.notice` với hai biến thể `.warn`/`.danger`. `.footer` là flex wrap chia hai đầu. `.hash` dùng `overflow-wrap: anywhere` để chuỗi SHA-256 dài không tràn card. Media query `max-width: 620px` giảm padding card và topbar cho màn hình hẹp; vì layout đã dựa trên `auto-fit`/`clamp`, đây là thay đổi tối thiểu cần thiết.",
+          "tourOrder": 11
+        }
+      ]
+    },
+    ".github/workflows/ci.yml": {
+      "overview": "Workflow GitHub Actions này là nơi mọi cam kết được thực thi tự động: chạy trên push/pull_request vào `main` và `workflow_dispatch`, cài Node 22, chạy `node --test`, kiểm tra cú pháp JavaScript (`src/app.js`, `src/analysis.js`) và Python (`scripts/serve.py`, `scripts/bundle_artifacts.py`), rồi build lại bundle và xác nhận `src/bundled-artifacts.js` không phát sinh diff. Bước cuối là điểm mấu chốt: nó chứng minh artifact đóng gói luôn khớp `examples/` và không ai sửa tay file sinh.",
+      "sections": [
+        {
+          "title": "Trigger và quyền tối thiểu",
+          "lineRange": [
+            1,
+            10
+          ],
+          "explanation": "`on` khai báo ba trigger: push vào nhánh `main`, mọi `pull_request`, và `workflow_dispatch` để chạy tay. `permissions: contents: read` hạ quyền token xuống chỉ đọc — vì workflow không cần ghi gì, đây là thực hành least-privilege. Tên workflow là `CI`, khớp với badge trong README.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Job test, checkout, Node 22 và node --test",
+          "lineRange": [
+            12,
+            21
+          ],
+          "explanation": "Một job duy nhất `test` trên `ubuntu-latest`. Các bước chạy tuần tự trong job: `actions/checkout@v4`, `actions/setup-node@v4` với `node-version: \"22\"`, rồi `node --test`. Không có bước `npm install` vì repo zero-dependency — `node:test` và các built-in khác có sẵn trong Node 22. Đây cũng là bước chạy test bundle byte-identical và test app offline đã xét ở tour step 9.",
+          "tourOrder": 12
+        },
+        {
+          "title": "Kiểm tra cú pháp và drift của bundle",
+          "lineRange": [
+            22,
+            31
+          ],
+          "explanation": "`JavaScript syntax` chạy `node --check` cho `src/app.js` và `src/analysis.js` — bắt lỗi parse mà test có thể không chạm tới. `Python syntax` dùng `python3 -m py_compile` cho cả hai script Python. Bước cuối `Bundled artifacts are up to date` chạy lại `python3 scripts/bundle_artifacts.py` rồi `git diff --exit-code -- src/bundled-artifacts.js`: đây là mẫu \"generated file drift check\" — build lại rồi fail nếu output khác bản trong repo. Qua đó, sửa tay file sinh hoặc quên chạy `npm run bundle` sau khi đổi `examples/` đều làm CI đỏ.",
+          "tourOrder": 12
+        }
+      ]
+    },
+    "examples/relay_atlas_pilot_report.json": {
+      "overview": "Development pilot report của DRAFT-RELAY-ATLAS: 960 rows đo trên 2 model family (SmolLM2-135M ↔ Qwen2.5-0.5B), 5 seeds, 6 map class và 2 direction, kèm scope, controls, pair prediction bootstrap, uncertainties, deviations, limits và cache manifest hash. Là artifact dữ liệu lớn (145k dòng) được app đọc để render toàn bộ báo cáo dev-only, không phải bằng chứng confirmatory.",
+      "sections": []
+    }
+  }
+}
