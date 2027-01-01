@@ -2,7 +2,7 @@
   "version": "1.0.0",
   "analysis": {
     "version": 1,
-    "runId": "cd133c62-c850-4b4e-ae30-5741f90c5a56",
+    "runId": "01230a19-289d-4e3c-8304-3414e6c12e79",
     "status": "complete",
     "expectedFiles": [
       ".github/workflows/ci.yml",
@@ -51,8 +51,8 @@
       "GitHub Actions"
     ],
     "description": "Dashboard cục bộ offline, zero-dependency để đọc và kiểm tra development pilot artifacts của DRAFT-RELAY-ATLAS, bao gồm report và freeze gate.",
-    "analyzedAt": "2027-01-01T00:35:35.823Z",
-    "gitCommitHash": "3c56e8a3a78c6e469b8eeadb330a08af909bd6d9"
+    "analyzedAt": "2027-01-01T00:43:45.984Z",
+    "gitCommitHash": "775d95b449b75675ff34bab33bdce1f46e779dde"
   },
   "nodes": [
     {
